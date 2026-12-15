@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { SB_KEY, SB_URL, UFS } from "@/lib/config";
+import { EMPRESA, SB_KEY, SB_URL, UFS } from "@/lib/config";
 
 type Campo = { n: string; r: string; t?: "text" | "email" | "tel" | "url" | "date" | "number" | "area" | "uf" | string[]; ob?: boolean; todo?: boolean; dica?: string };
 const email: Campo = { n: "email", r: "Seu e-mail", t: "email", ob: true };
@@ -31,7 +31,7 @@ export function Formulario({ tipo, extra }: { tipo: keyof typeof FORMULARIOS & s
     const dados = { ...Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), ...extra };
     setEstado("enviando");
     try {
-      const r = await fetch(`${SB_URL}/rest/v1/rpc/enviar`, { method: "POST", headers: { apikey: SB_KEY, "content-type": "application/json" }, body: JSON.stringify({ p_tipo: tipo, p_dados: dados, p_consentimento: aceite }) });
+      const r = await fetch(`${SB_URL}/rest/v1/rpc/enviar`, { method: "POST", headers: { apikey: SB_KEY, "content-type": "application/json" }, body: JSON.stringify({ p_tipo: tipo, p_dados: dados, p_consentimento: aceite, p_empresa: EMPRESA }) });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.code === "P0001" ? j.message : "O envio falhou. Tente de novo em alguns minutos."); }
       setEstado("pronto");
     } catch (x) { setErro(x instanceof TypeError ? "Sem conexão. Confira a internet e tente de novo." : (x as Error).message); setEstado("erro"); }

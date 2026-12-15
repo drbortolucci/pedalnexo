@@ -7,12 +7,12 @@ type L = { id: number; natureza: "receita" | "custo"; unidade: string; descricao
 const REC = ["Produtos afiliados", "Comissão de oficinas", "Assinaturas", "Leads", "Seguros", "Eventos", "Publicidade", "Patrocínio", "Outras receitas"], CUS = ["Infraestrutura", "Inteligência artificial", "APIs e serviços", "Marketing", "Ferramentas", "Impostos", "Administrativo"];
 const ST = ["prevista", "reportada", "aprovada", "faturada", "recebida", "cancelada", "contestada"], VALE = new Set(["reportada", "aprovada", "faturada", "recebida"]);
 const hojeSP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-export function Financeiro() {
-  const { dados, erro, recarregar } = useDados<L[]>(() => sb.from("lancamentos").select().order("dia", { ascending: false }).limit(1000)), [nat, setNat] = useState<L["natureza"]>("receita"), [msg, setMsg] = useState("");
+export function Financeiro({ empresa }: { empresa: string }) {
+  const { dados, erro, recarregar } = useDados<L[]>(() => sb.from("lancamentos").select().eq("empresa_id", empresa).order("dia", { ascending: false }).limit(1000)), [nat, setNat] = useState<L["natureza"]>("receita"), [msg, setMsg] = useState("");
   async function criar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget, f = Object.fromEntries(new FormData(form)) as Record<string, string>, valor = lerPreco(f.valor);
     if (!(valor > 0)) return setMsg("Informe um valor maior que zero.");
-    const { error } = await sb.from("lancamentos").insert({ natureza: nat, unidade: f.unidade, descricao: f.descricao || null, valor, dia: f.dia, status: f.status });
+    const { error } = await sb.from("lancamentos").insert({ empresa_id: empresa, natureza: nat, unidade: f.unidade, descricao: f.descricao || null, valor, dia: f.dia, status: f.status });
     setMsg(error?.message ?? ""); if (!error) { form.reset(); recarregar(); }
   }
   const mudar = async (id: number, status: string) => { const { error } = await sb.from("lancamentos").update({ status }).eq("id", id); setMsg(error?.message ?? ""); recarregar(); };

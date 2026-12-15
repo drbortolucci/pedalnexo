@@ -22,7 +22,7 @@ export function Conta() {
     if (modo === "nova") { setModo("entrar"); setMsg({ t: "Senha trocada." }); }
   }
   const aviso = msg && <p className={`aviso ${msg.erro ? "erro" : "certo"}`} role={msg.erro ? "alert" : "status"}>{msg.t}</p>;
-  if (email && modo !== "nova") return <div className="pilha"><p>Você entrou como <strong>{email}</strong>.</p>{aviso}<div className="acoes"><Link className="botao sinal" href="/garagem">Abrir minha garagem</Link>{admin && <Link className="botao" href="/controle">Abrir o controle</Link>}<button className="botao claro" onClick={() => sb.auth.signOut()}>Sair</button></div></div>;
+  if (email && modo !== "nova") return <div className="pilha"><p>Você entrou como <strong>{email}</strong>.</p>{aviso}<div className="acoes"><Link className="botao sinal" href="/garagem">Abrir minha garagem</Link>{admin && <><Link className="botao" href="/controle">Abrir o controle</Link><Link className="botao claro" href="/ai4nexo">Grupo</Link></>}<button className="botao claro" onClick={() => sb.auth.signOut()}>Sair</button></div></div>;
   const rot = { entrar: "Entrar", criar: "Criar conta", esqueci: "Enviar link", nova: "Salvar senha" }[modo];
   return (
     <form onSubmit={agir} className="pilha" style={{ maxWidth: 420 }}>

@@ -6,8 +6,8 @@ import { useDados } from "./uso";
 type Fin = { recebida: number; aprovada: number; pendente: number; custos: number; meta: number };
 type Rel = { tipo: string; dia: string; dados: { decisoes?: { titulo: string; onde: Aba }[]; paginas?: { caminho: string; total: number }[]; produtos?: { nome: string; cliques: number }[]; cidades?: { cidade: string; pedidos: number }[]; sem_cliques?: number } };
 const IND: Record<string, string> = { visitas: "Páginas vistas", cliques: "Cliques em ofertas", produtos_ativos: "Produtos no ar", usuarios: "Contas de ciclistas", bicicletas: "Bikes nas contas", envios: "Formulários recebidos", oficinas: "Oficinas", grupos: "Grupos", trilhas: "Trilhas", eventos: "Eventos" };
-export function Hoje({ ir }: { ir: (a: Aba) => void }) {
-  const f = useDados<Fin>(() => sb.rpc("resumo_mes")), r = useDados<Rel[]>(() => sb.from("relatorios").select("tipo,dia,dados").order("dia", { ascending: false }).limit(12)), i = useDados<{ dia: string; dados: Record<string, number> }[]>(() => sb.from("indicadores").select().order("dia", { ascending: false }).limit(1));
+export function Hoje({ empresa, ir }: { empresa: string; ir: (a: Aba) => void }) {
+  const f = useDados<Fin>(() => sb.rpc("resumo_mes", { p_empresa: empresa })), r = useDados<Rel[]>(() => sb.from("relatorios").select("tipo,dia,dados").eq("empresa_id", empresa).order("dia", { ascending: false }).limit(12)), i = useDados<{ dia: string; dados: Record<string, number> }[]>(() => sb.from("indicadores").select().eq("empresa_id", empresa).order("dia", { ascending: false }).limit(1));
   const e = f.erro || r.erro || i.erro;
   if (e) return <p className="aviso erro">O painel não carregou: {e}</p>;
   if (!f.dados || !r.dados || !i.dados) return <p>Carregando</p>;

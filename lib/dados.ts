@@ -1,4 +1,4 @@
-import { SB_KEY, SB_URL } from "./config";
+import { EMPRESA, SB_KEY, SB_URL } from "./config";
 import type { Local, Produto, TipoLocal } from "./tipos";
 
 /** Leitura pública com cache de 5 minutos. Devolve null quando o banco não responde, para a página avisar em vez de mentir que está vazia. */
@@ -9,16 +9,16 @@ async function ler<T>(consulta: string): Promise<T[] | null> {
   } catch { return null; }
 }
 export const produtos = () =>
-  ler<Produto>("produtos?status=eq.ativo&select=id,slug,nome,categoria,marca,condicao,preco,imagem_url,resumo,preco_verificado_em&order=criado_em.desc&limit=1000");
+  ler<Produto>(`produtos?empresa_id=eq.${EMPRESA}&status=eq.ativo&select=id,slug,nome,categoria,marca,condicao,preco,imagem_url,resumo,preco_verificado_em&order=criado_em.desc&limit=1000`);
 export const locais = (tipo: TipoLocal) =>
-  ler<Local>(`locais?ativo=eq.true&tipo=eq.${tipo}&order=${tipo === "evento" ? "data_evento.asc" : "nota.desc.nullslast,nome.asc"}&limit=1000`);
-export const local = async (id: string) => (/^\d{1,12}$/.test(id) ? (await ler<Local>(`locais?id=eq.${id}`))?.[0] ?? null : null);
+  ler<Local>(`locais?empresa_id=eq.${EMPRESA}&ativo=eq.true&tipo=eq.${tipo}&order=${tipo === "evento" ? "data_evento.asc" : "nota.desc.nullslast,nome.asc"}&limit=1000`);
+export const local = async (id: string) => (/^\d{1,12}$/.test(id) ? (await ler<Local>(`locais?empresa_id=eq.${EMPRESA}&id=eq.${id}`))?.[0] ?? null : null);
 export const historico = () => {
   const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
   return ler<{ produto_id: number; preco: number; dia: string }>(`precos_historico?dia=gte.${desde}&select=produto_id,preco,dia&limit=5000`);
 };
 export async function rpc(nome: string, corpo: object) {
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/${nome}`, { method: "POST", headers: { apikey: SB_KEY, "content-type": "application/json" }, body: JSON.stringify(corpo), cache: "no-store" });
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${nome}`, { method: "POST", headers: { apikey: SB_KEY, "content-type": "application/json" }, body: JSON.stringify({ ...corpo, p_empresa: EMPRESA }), cache: "no-store" });
   if (!r.ok) throw new Error(`rpc ${nome}: ${r.status}`);
   return r.status === 204 ? null : r.json();
 }

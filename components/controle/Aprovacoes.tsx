@@ -7,8 +7,8 @@ type Envio = { id: number; tipo: string; dados: Record<string, unknown>; criado_
 type Aval = { id: number; nota: number; comentario: string | null; criado_em: string; locais: { nome: string } | null };
 const T: Record<string, string> = { oficina: "Oficina", grupo: "Grupo", evento: "Evento", trilha: "Trilha", orcamento: "Pedido de orçamento", protecao: "Lista de proteção", parceiro: "Proposta de parceria", novidades: "Aviso de novidades", privacidade: "Privacidade e contato" };
 const publica = (t: string) => ["oficina", "grupo", "evento", "trilha"].includes(t);
-export function Aprovacoes() {
-  const e = useDados<Envio[]>(() => sb.from("envios").select("id,tipo,dados,criado_em").eq("status", "pendente").order("criado_em").limit(200)), a = useDados<Aval[]>(() => sb.from("avaliacoes").select("id,nota,comentario,criado_em,locais(nome)").eq("status", "pendente").order("criado_em").limit(200));
+export function Aprovacoes({ empresa }: { empresa: string }) {
+  const e = useDados<Envio[]>(() => sb.from("envios").select("id,tipo,dados,criado_em").eq("empresa_id", empresa).eq("status", "pendente").order("criado_em").limit(200)), a = useDados<Aval[]>(() => sb.from("avaliacoes").select("id,nota,comentario,criado_em,locais(nome)").eq("empresa_id", empresa).eq("status", "pendente").order("criado_em").limit(200));
   const [erro, setErro] = useState("");
   const decidir = async (id: number, sim: boolean) => { const { error } = await sb.rpc("decidir_envio", { p_id: id, p_aprovar: sim }); setErro(error?.message ?? ""); e.recarregar(); };
   const moderar = async (id: number, status: string) => { const { error } = await sb.from("avaliacoes").update({ status }).eq("id", id); setErro(error?.message ?? ""); a.recarregar(); };

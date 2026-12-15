@@ -7,8 +7,8 @@ import type { Produto } from "@/lib/tipos";
 import { useDados } from "./uso";
 const LINK = /^https:\/\/([a-z0-9-]+\.)*(mercadolivre\.com(\.br)?|mercadolibre\.com|meli\.la)\//;
 const MODELO = "nome;categoria;preco;link;imagem;marca;condicao;resumo";
-export function Produtos() {
-  const { dados, erro, recarregar } = useDados<Produto[]>(() => sb.from("produtos").select().order("preco_verificado_em").limit(1000));
+export function Produtos({ empresa }: { empresa: string }) {
+  const { dados, erro, recarregar } = useDados<Produto[]>(() => sb.from("produtos").select().eq("empresa_id", empresa).order("preco_verificado_em").limit(1000));
   const [texto, setTexto] = useState(""), [msg, setMsg] = useState<{ t: string; erro?: boolean } | null>(null);
   const linhas = useMemo(() => lerTabela(texto).map((l) => {
     const cat = Object.entries(CATEGORIAS).find(([k, v]) => k === slug(l.categoria ?? "") || slug(v) === slug(l.categoria ?? ""))?.[0], preco = lerPreco(l.preco ?? "");
@@ -17,7 +17,7 @@ export function Produtos() {
   }), [texto]);
   const bons = [...new Map(linhas.filter((l) => !l.falta).map((l) => [l.p.slug, l.p])).values()];
   async function importar() {
-    const { error } = await sb.from("produtos").upsert(bons, { onConflict: "slug" });
+    const { error } = await sb.from("produtos").upsert(bons.map((b) => ({ ...b, empresa_id: empresa })), { onConflict: "empresa_id,slug" });
     setMsg(error ? { t: `A importação falhou: ${error.message}`, erro: true } : { t: `Publicado: ${bons.length} no total. A loja mostra em até 5 minutos.` });
     if (!error) { setTexto(""); recarregar(); }
   }

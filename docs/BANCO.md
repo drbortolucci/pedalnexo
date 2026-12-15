@@ -1,6 +1,8 @@
 # Banco e automações
 
-Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`.
+Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`.
+
+Cada negócio tem `empresa_id`. `empresas`, `criterios` e `notas_score` são do grupo.
 
 | Tabela | Uso | Quem lê |
 |---|---|---|
@@ -13,7 +15,7 @@ Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migraçõ
 | visitas, cliques, indicadores, relatorios | medição | fundador |
 | automacoes, execucoes, auditoria, config | operação | fundador |
 
-Fundador = e-mail confirmado que consta em `interno.admins` (esquema fora da API).
+Administrador = e-mail confirmado que consta em `interno.membros` (esquema fora da API). Membro de `ai4nexo` alcança todas as empresas.
 
 ## Rotinas (pg_cron, em UTC; horário abaixo de São Paulo)
 | Rotina | Quando | Nível |
@@ -25,6 +27,8 @@ Fundador = e-mail confirmado que consta em `interno.admins` (esquema fora da API
 | ofertas | a cada 6 h | 3 |
 | otimizacao | segunda 05h00 | 3 |
 | relatorio | 06h00 | 3 |
+| grupo_diario | 06h05 | 3 |
+| grupo_comite | segunda 06h10 | 3 |
 
 Todas passam por `interno.rodar`, que respeita o botão de emergência, o liga/desliga de cada uma e registra o resultado.
 Os avisos de "SECURITY DEFINER" do Supabase são esperados: as funções públicas validam a entrada e as do fundador conferem `sou_admin()`.

@@ -1,3 +1,13 @@
+/** Tudo o que distingue este negócio dos outros do grupo. Uma nova marca começa por aqui. */
+export const EMPRESA = "pedalnexo";
+export const MARCA = {
+  nome: "PedalNexo",
+  titulo: "PedalNexo: planeje o pedal e cuide da sua bike",
+  descricao: "Planeje o pedal, cuide da bike e encontre trilhas, oficinas, grupos e ofertas de ciclismo no Brasil.",
+  cor: "#b5302b",
+  menu: [["/loja", "Loja"], ["/radar", "Radar"], ["/oficinas", "Oficinas"], ["/trilhas", "Trilhas"], ["/grupos", "Grupos"], ["/eventos", "Eventos"], ["/revista", "Revista"]],
+  acao: ["/garagem", "Minha garagem"],
+} as const;
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.pedalnexo.com.br";
 // Chave publicável: foi feita para ir ao navegador. O acesso aos dados é controlado pelas regras do banco (RLS).
 export const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gotxjatjajvtwzpfsmwl.supabase.co";

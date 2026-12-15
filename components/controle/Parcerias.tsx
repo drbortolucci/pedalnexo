@@ -5,11 +5,11 @@ import { sb } from "@/lib/supabase";
 import { useDados } from "./uso";
 const ETAPAS: Record<string, string> = { identificada: "Identificada", qualificada: "Qualificada", aguardando_aprovacao: "Aguardando aprovação", contatada: "Contatada", em_negociacao: "Em negociação", proposta_enviada: "Proposta enviada", contrato_em_analise: "Contrato em análise", contratada: "Contratada", onboarding: "Onboarding", ativa: "Ativa", inativa: "Inativa" };
 type Op = { id: number; empresa: string; segmento: string; cidade: string | null; contato: string | null; etapa: string; valor_mensal: number | null; proxima_acao: string | null; notas: string | null };
-export function Parcerias() {
-  const { dados, erro, recarregar } = useDados<Op[]>(() => sb.from("oportunidades").select().order("criado_em", { ascending: false }).limit(500)), [msg, setMsg] = useState("");
+export function Parcerias({ empresa }: { empresa: string }) {
+  const { dados, erro, recarregar } = useDados<Op[]>(() => sb.from("oportunidades").select().eq("empresa_id", empresa).order("criado_em", { ascending: false }).limit(500)), [msg, setMsg] = useState("");
   async function criar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget, f = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    const { error } = await sb.from("oportunidades").insert({ empresa: f.empresa, segmento: f.segmento, cidade: f.cidade || null, contato: f.contato || null, valor_mensal: f.valor ? Number(f.valor) : null, proxima_acao: f.acao || null });
+    const { error } = await sb.from("oportunidades").insert({ empresa_id: empresa, empresa: f.empresa, segmento: f.segmento, cidade: f.cidade || null, contato: f.contato || null, valor_mensal: f.valor ? Number(f.valor) : null, proxima_acao: f.acao || null });
     setMsg(error?.message ?? ""); if (!error) { form.reset(); recarregar(); }
   }
   const mudar = async (id: number, m: Partial<Op>) => { const { error } = await sb.from("oportunidades").update(m).eq("id", id); setMsg(error?.message ?? ""); recarregar(); };
