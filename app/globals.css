@@ -22,7 +22,7 @@ p { margin: 0; max-width: 68ch; } a { color: inherit; text-underline-offset: .18
 .topo nav a { white-space: nowrap; text-decoration: none; font-weight: 600; padding: .5rem 0; } .topo nav a:hover, .topo nav a[aria-current] { box-shadow: inset 0 -3px var(--ciclofaixa); }
 .topo nav a.botao { padding: .5rem 1.1rem; } .topo nav a.botao:hover { box-shadow: none; }
 .topo details { display: none; margin-left: auto; } .topo summary { list-style: none; cursor: pointer; font-weight: 700; padding: .7rem 0; } .topo summary::-webkit-details-marker { display: none; }
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
   .topo nav.larga { display: none; } .topo details { display: block; }
   .topo details nav { position: absolute; left: 0; right: 0; z-index: 5; background: var(--papel); border-bottom: 1px solid var(--linha); display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; padding: .5rem 1.25rem 1.25rem; }
   .topo details nav a { padding: .7rem 0; } .topo details nav a.botao { grid-column: 1 / -1; margin-top: .5rem; }
@@ -83,6 +83,7 @@ input[type=range] { width: 100%; accent-color: var(--ciclofaixa); height: 32px; 
 .emergencia { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; background: var(--concreto); margin-bottom: 2rem; } .emergencia.ligada { background: #f8d9d7; }
 
 /* Comunidade e usadas */
+.consulta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: end; } @media (max-width: 480px) { .consulta { grid-template-columns: minmax(0, 1fr); } } .semfoto { display: grid; place-items: center; aspect-ratio: 4/3; background: var(--concreto); color: var(--suave); }
 .texto { white-space: pre-line; overflow-wrap: anywhere; } .usada a { text-decoration: none; display: grid; gap: .5rem; } .usada a:hover h3 { text-decoration: underline; } .usada img { object-fit: cover; background: var(--concreto); }
 .galeria { display: grid; gap: .4rem; } .galeria.varias { grid-template-columns: 1fr 1fr; } .galeria.varias > :first-child:nth-last-child(odd) { grid-column: 1 / -1; } .galeria a { display: block; } .galeria img { display: block; width: 100%; height: 100%; max-height: 620px; object-fit: cover; background: var(--concreto); } .galeria.varias img { aspect-ratio: 4/3; }
 .publicacao { border-top: 2px solid var(--asfalto); padding: 1.25rem 0 1.5rem; display: grid; gap: .9rem; } .publicacao header { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; }

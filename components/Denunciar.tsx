@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { erroDe, MOTIVOS } from "@/lib/comunidade";
 import { sb } from "@/lib/supabase";
-export function Denunciar({ alvo, id, logado }: { alvo: "anuncios" | "posts" | "comentarios"; id: number; logado: boolean }) {
+export function Denunciar({ alvo, id, logado }: { alvo: "anuncios" | "posts" | "comentarios" | "furtos"; id: number; logado: boolean }) {
   const [msg, setMsg] = useState("");
   if (msg) return <p className="pequeno" role="status">{msg}</p>;
   return <details className="pequeno discreto"><summary>Denunciar</summary>{logado ? <form className="acoes" style={{ marginTop: ".5rem" }} onSubmit={async (e) => {

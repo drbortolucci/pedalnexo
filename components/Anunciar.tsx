@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { lerPreco, real } from "@/lib/calculos";
-import { C_ANUNCIO, celular, erroDe, ESTADOS, TIPOS_USADA, type Anuncio } from "@/lib/comunidade";
+import { C_ANUNCIO, celular, erroDe, ESTADOS, serie, TIPOS_USADA, type Anuncio } from "@/lib/comunidade";
 import { CATEGORIAS, EMPRESA, UFS, foto } from "@/lib/config";
 import { sb } from "@/lib/supabase";
 import { EscolherFotos, subirFotos } from "./Fotos";
@@ -13,14 +13,14 @@ export function Anunciar() {
   const carregar = useCallback(async () => { if (uid) setMeus(((await sb.from("anuncios").select(C_ANUNCIO).eq("empresa_id", EMPRESA).eq("usuario_id", uid).order("criado_em", { ascending: false })).data as unknown as Anuncio[]) ?? []); }, [uid]);
   useEffect(() => { carregar(); }, [carregar]);
   async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); const form = e.currentTarget, f = new FormData(form), v = (n: string) => String(f.get(n) ?? "").trim(), zap = celular(v("whatsapp")), preco = lerPreco(v("preco"));
-    const falta = !fotos.length ? "Coloque pelo menos uma foto da bike." : !zap ? "Confira o WhatsApp: DDD e nove dígitos." : !(preco >= 50) ? "Confira o preço." : "";
+    e.preventDefault(); const form = e.currentTarget, f = new FormData(form), v = (n: string) => String(f.get(n) ?? "").trim(), zap = celular(v("whatsapp")), preco = lerPreco(v("preco")), s = v("serie") ? serie(v("serie")) : null;
+    const falta = !fotos.length ? "Coloque pelo menos uma foto da bike." : !zap ? "Confira o WhatsApp: DDD e nove dígitos." : v("serie") && !s ? "Confira o número de série ou deixe em branco." : !(preco >= 50) ? "Confira o preço." : "";
     if (falta) return setMsg({ erro: true, t: falta });
     setIndo(true); setMsg(null);
     try {
-      const { data, error } = await sb.from("anuncios").insert({ categoria: v("categoria"), titulo: v("titulo"), preco, marca: v("marca") || null, ano: Number(v("ano")) || null, tamanho: v("tamanho") || null, estado: v("estado"), nota_fiscal: f.get("nota") === "on", descricao: v("descricao"), cidade: v("cidade"), uf: v("uf"), fotos: await subirFotos(uid!, fotos), whatsapp: zap, dono: true }).select("status").single();
+      const { data, error } = await sb.from("anuncios").insert({ categoria: v("categoria"), titulo: v("titulo"), preco, marca: v("marca") || null, ano: Number(v("ano")) || null, tamanho: v("tamanho") || null, estado: v("estado"), nota_fiscal: f.get("nota") === "on", descricao: v("descricao"), cidade: v("cidade"), uf: v("uf"), fotos: await subirFotos(uid!, fotos), whatsapp: zap, serie: s, dono: true }).select("status").single();
       if (error) throw new Error(erroDe(error));
-      setMsg({ t: data.status === "ativo" ? "Anúncio no ar. Na lista, ele aparece em até um minuto." : "Anúncio recebido. O primeiro de cada pessoa passa por uma conferência; os próximos saem na hora." }); form.reset(); setFotos([]); carregar();
+      setMsg({ t: data.status === "ativo" ? "Anúncio no ar. Na lista, ele aparece em até um minuto." : "Anúncio recebido. Ele passa por uma conferência antes de aparecer." }); form.reset(); setFotos([]); carregar();
     } catch (x) { setMsg({ erro: true, t: (x as Error).message }); }
     setIndo(false);
   }
@@ -40,6 +40,7 @@ export function Anunciar() {
         <label className="campo"><span>Marca (opcional)</span><input name="marca" maxLength={40} /></label>
         <label className="campo"><span>Ano (opcional)</span><input name="ano" type="number" min={1950} max={new Date().getFullYear() + 1} /></label>
         <label className="campo"><span>Tamanho do quadro (opcional)</span><input name="tamanho" maxLength={20} placeholder="M, 17 ou 54" /></label>
+        <label className="campo"><span>Número de série (opcional, não aparece)</span><input name="serie" maxLength={40} autoComplete="off" /></label>
         <label className="campo"><span>Cidade</span><input name="cidade" required minLength={2} maxLength={80} defaultValue={eu?.perfil?.cidade} /></label>
         <label className="campo"><span>Estado</span><select name="uf" required defaultValue={eu?.perfil?.uf}>{UFS.map((u) => <option key={u}>{u}</option>)}</select></label>
         <label className="campo"><span>Seu WhatsApp</span><input name="whatsapp" type="tel" required autoComplete="tel-national" placeholder="(11) 91234-5678" /></label>

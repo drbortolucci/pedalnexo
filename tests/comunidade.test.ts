@@ -9,3 +9,4 @@ test("filtros das usadas", () => {
   assert.deepEqual(filtrarUsadas(l, { tipo: "", uf: "SP", max: 5000, ordem: "nova" }).map((x) => x.id), [1]);
 });
 test("preço no jeito brasileiro", async () => { const { lerPreco } = await import("../lib/calculos.ts"); for (const [s, v] of [["4.500", 4500], ["R$ 12.345,90", 12345.9], ["4500", 4500], ["99.90", 99.9], ["99,90", 99.9]] as const) assert.equal(lerPreco(s), v); });
+test("número de série", async () => { const { serie } = await import("../lib/comunidade.ts"); assert.equal(serie("abc-123 45"), "ABC12345"); for (const s of ["", "12", "0000000", "x".repeat(31)]) assert.equal(serie(s), null); });

@@ -28,12 +28,16 @@ DNS: `pedalnexo.com.br` A 76.76.21.21; `www` CNAME cname.vercel-dns.com.
 - Armazenamento grátis do Supabase: 1 GB. Acompanhar.
 - Pedir a um advogado a revisão dos termos, por causa do Marco Civil, da LGPD e do ECA Digital.
 
+## Furtos (`/furtos`)
+- Pronto: registro com boletim, consulta por número de série, aviso ao dono, bike recuperada, ligação com as usadas e com a garagem.
+- Depois do SMTP: avisar o dono por e-mail quando alguém viu a bike. Hoje ele só vê ao entrar em `/furtos/registrar`.
+
 ## Próximo passo técnico
 Adaptador do Mercado Livre (preço e disponibilidade) assim que houver credencial; depois e-mail transacional; depois MFA na conta do fundador.
 
 ## Testes
 - No ar em 15/12/2026, em pedalnexo.vercel.app: 19 endereços respondem 200, inexistentes dão 404, formulário grava no banco, painel fechado para visitante, 7 rotinas executadas sem falha.
 - Ainda não testado no ar: entrada do fundador no painel e confirmação de conta por e-mail.
-- `npm test`: 28 testes, aprovados.
+- `npm test`: 29 testes, aprovados.
 - Banco: permissões de visitante, usuário e fundador, limite de envios, consentimento, oferta vencida e emergência, aprovados em transação desfeita.
 - Interface: planejador, garagem, GPX, formulário, conta e todas as abas do painel, com dados simulados.

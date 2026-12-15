@@ -1,4 +1,4 @@
-import { C_ANUNCIO, C_POST, type Anuncio, type Post } from "./comunidade";
+import { C_ANUNCIO, C_FURTO, C_POST, type Anuncio, type Furto, type Post } from "./comunidade";
 import { EMPRESA, SB_KEY, SB_URL } from "./config";
 import type { Local, Produto, TipoLocal } from "./tipos";
 
@@ -19,6 +19,9 @@ export const usadas = () => ler<Anuncio>(`anuncios?${vale()}&select=${C_ANUNCIO}
 export const usada = async (id: string) => (ehId(id) ? (await ler<Anuncio>(`anuncios?${vale()}&id=eq.${id}&select=${C_ANUNCIO}`, 60))?.[0] ?? null : null);
 export const mural = () => ler<Post>(`posts?${vale()}&select=${C_POST}&order=criado_em.desc&limit=20`, 60);
 export const publicacao = async (id: string) => (ehId(id) ? (await ler<Post>(`posts?${vale()}&id=eq.${id}&select=${C_POST}`, 60))?.[0] ?? null : null);
+const abertos = `empresa_id=eq.${EMPRESA}&status=in.(ativo,recuperada)&select=${C_FURTO}`;
+export const furtos = () => ler<Furto>(`furtos?${abertos}&order=status.asc,ocorrido_em.desc&limit=500`, 60);
+export const furto = async (id: string) => (ehId(id) ? (await ler<Furto>(`furtos?${abertos}&id=eq.${id}`, 60))?.[0] ?? null : null);
 export const historico = () => {
   const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
   return ler<{ produto_id: number; preco: number; dia: string }>(`precos_historico?dia=gte.${desde}&select=produto_id,preco,dia&limit=5000`);

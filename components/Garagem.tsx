@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { num, proximas, REVISOES } from "@/lib/calculos";
+import { CHAVE_FURTO } from "@/lib/comunidade";
 import { sb } from "@/lib/supabase";
 type Bike = { id: string; nome: string; tipo: string; km: number; serie?: string; feitas: Record<string, number>; historico: { quando: string; km: number; o: string }[]; em: string };
 const CHAVE = "pedalnexo.garagem";
@@ -63,6 +64,7 @@ export function Garagem() {
           <td><span className={`sit ${r.estado}`}>{r.falta <= 0 ? (r.falta ? `Passou ${num(-r.falta)} km` : "Fazer agora") : `Em ${num(r.falta)} km`}</span></td>
           <td className="num"><button className="botao claro mini" onClick={() => salvar({ ...b, feitas: { ...b.feitas, [r.id]: b.km }, historico: [{ quando: new Date().toISOString(), km: b.km, o: r.nome }, ...b.historico].slice(0, 200) })} aria-label={`Marcar como feito: ${r.nome}`}>Já fiz</button></td></tr>)}</tbody></table></div>
       {!!b.historico.length && <details style={{ marginTop: "1rem" }}><summary>Histórico ({b.historico.length})</summary><ul>{b.historico.map((h, i) => <li key={i}>{new Date(h.quando).toLocaleDateString("pt-BR")}, {num(h.km)} km: {h.o}</li>)}</ul></details>}
+      <p className="pequeno" style={{ marginTop: ".75rem" }}><Link href="/furtos/registrar" onClick={() => { try { sessionStorage.setItem(CHAVE_FURTO, JSON.stringify({ nome: b.nome, tipo: b.tipo, serie: b.serie })); } catch { /* a pessoa digita */ } }}>Levaram esta bike? Registre o furto</Link></p>
       <details style={{ marginTop: ".75rem" }}><summary>Remover bicicleta</summary><div className="acoes" style={{ marginTop: ".75rem" }}><p>O histórico será apagado e não volta.</p><button className="botao mini" onClick={() => remover(b)}>Remover {b.nome}</button></div></details>
     </section>)}
   </>;

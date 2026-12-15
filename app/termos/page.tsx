@@ -22,6 +22,10 @@ Envie apenas o que é verdadeiro e que você pode publicar. Podemos recusar ou r
 
 Anunciar é grátis. A PedalNexo publica o anúncio, mas não participa da venda, não recebe o pagamento e não confere a bike. Quem anuncia declara que é o dono e responde pelo que escreveu. É proibido anunciar bike roubada, sem procedência ou que não existe.
 
+## Registro de furtos
+
+O registro exige boletim de ocorrência e não o substitui. Não somos a polícia e não garantimos que a bike será encontrada. Registrar furto que não aconteceu é crime e leva à suspensão. Não publique nome, foto ou acusação contra ninguém. A consulta por número de série mostra só o que foi registrado aqui, e a falta de registro não comprova a origem da bike.
+
 ## Regras da comunidade
 
 - Participa quem tem 18 anos ou mais.

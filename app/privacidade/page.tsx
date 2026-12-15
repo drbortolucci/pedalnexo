@@ -9,6 +9,7 @@ const T = `## O que guardamos
 - **Conta:** e-mail e senha protegida por criptografia. Nem nós conseguimos ler a senha.
 - **Garagem:** sem conta, fica apenas no seu aparelho. Com conta, é guardada também no nosso banco e só você tem acesso pelo site.
 - **Comunidade e usadas:** apelido, cidade, estado, textos, fotos e curtidas. Ao publicar ou pedir um contato, registramos data, hora e endereço de internet por seis meses, como pede o Marco Civil da Internet.
+- **Registro de furto:** dados da bike, data, bairro, cidade e fotos são públicos. O número do boletim e o número de série completo ficam só com a gente. Avisos de quem viu a bike vão apenas para o dono.
 - **Fotos:** são reduzidas no seu aparelho antes do envio, e a localização gravada pela câmera é descartada.
 - **Visitas:** contamos quantas vezes cada página foi aberta, sem cookie de rastreamento e sem identificar você.
 - **Localização:** só se você tocar no botão e permitir. Arredondamos a posição para cerca de 1 km, usamos para calcular a distância das lojas e não guardamos.

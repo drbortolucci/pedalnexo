@@ -1,6 +1,6 @@
 # Banco e automações
 
-Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`, `catalogo_automatico`, `catalogo_preserva_cliques`, `lojas_fisicas_osm`, `lojas_tentar_de_hora_em_hora`, `comunidade_e_usadas`.
+Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`, `catalogo_automatico`, `catalogo_preserva_cliques`, `lojas_fisicas_osm`, `lojas_tentar_de_hora_em_hora`, `comunidade_e_usadas`, `registro_de_furtos`.
 
 Cada negócio tem `empresa_id`. `empresas`, `criterios` e `notas_score` são do grupo.
 
@@ -13,6 +13,8 @@ Cada negócio tem `empresa_id`. `empresas`, `criterios` e `notas_score` são do 
 | bicicletas | garagem | dono |
 | pessoas, posts, comentarios, curtidas | comunidade | todos veem o que está ativo; curtida só o autor |
 | anuncios | bikes usadas. A coluna `whatsapp` não é legível pela API: sai por `contato_anuncio`, até 20 por dia | todos, só ativos e no prazo |
+| furtos | sempre moderados. `serie` e `boletim` não são legíveis pela API; consulta por `consultar_serie` (30 por hora por IP) | todos, ativos e recuperadas |
+| avistamentos | avisos ao dono, por `avisar_dono` | só o dono do registro |
 | denuncias | três pendentes tiram do ar | fundador, por `fila_comunidade` |
 | oportunidades, lancamentos | CRM e financeiro | fundador |
 | visitas, cliques, indicadores, relatorios | medição | fundador |
@@ -41,6 +43,7 @@ Os avisos de "SECURITY DEFINER" do Supabase são esperados: as funções públic
 
 ## Comunidade
 - Primeira publicação de cada pessoa fica `pendente`. Aprovada por `moderar`, a pessoa vira `confiavel` e as próximas saem na hora. Recusa desfaz.
+- Anúncio com `serie` igual à de um furto aberto vai para a fila, mesmo de pessoa confiável. Aprovar um furto tira do ar o anúncio com a mesma série.
 - Bloqueio fica em `interno.bloqueados` e vale mesmo se a pessoa apagar e recriar o perfil.
 - Fotos no bucket público `pedalnexo`, pasta = id do usuário, até 1 MB, 60 por dia.
 - `interno.comunidade_log` guarda IP por seis meses (Marco Civil, art. 15).
