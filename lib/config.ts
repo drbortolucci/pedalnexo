@@ -5,13 +5,16 @@ export const MARCA = {
   titulo: "PedalNexo: planeje o pedal e cuide da sua bike",
   descricao: "Planeje o pedal, cuide da bike e encontre trilhas, oficinas, grupos e ofertas de ciclismo no Brasil.",
   cor: "#b5302b",
-  menu: [["/achar-bike", "Achar bike"], ["/loja", "Loja"], ["/radar", "Radar"], ["/oficinas", "Oficinas"], ["/trilhas", "Trilhas"], ["/grupos", "Grupos"], ["/eventos", "Eventos"], ["/revista", "Revista"]],
+  menu: [["/achar-bike", "Achar bike"], ["/usadas", "Usadas"], ["/comunidade", "Comunidade"], ["/loja", "Loja"], ["/oficinas", "Oficinas"], ["/trilhas", "Trilhas"], ["/grupos", "Grupos"], ["/eventos", "Eventos"], ["/revista", "Revista"]],
   acao: ["/garagem", "Minha garagem"],
 } as const;
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.pedalnexo.com.br";
 // Chave publicável: foi feita para ir ao navegador. O acesso aos dados é controlado pelas regras do banco (RLS).
 export const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gotxjatjajvtwzpfsmwl.supabase.co";
 export const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "sb_publishable_ZR4iaQ8wwsHL6-Zfk-X7LQ_phDNEm_x";
+
+/** Endereço público de uma foto da comunidade. */
+export const foto = (caminho: string) => `${SB_URL}/storage/v1/object/public/${EMPRESA}/${caminho}`;
 
 export const LOJAS = { mercado_livre: "no Mercado Livre", shopee: "na Shopee", amazon: "na Amazon", awin: "na loja" } as const;
 

@@ -78,4 +78,4 @@ export function lerTabela(texto: string) {
   const cab = linhas[0].split(sep).map((c) => slug(c));
   return linhas.slice(1).map((l) => { const v = l.split(sep); return Object.fromEntries(cab.map((c, i) => [c, (v[i] ?? "").trim().replace(/^"|"$/g, "")])); });
 }
-export const lerPreco = (s: string) => { const t = s.replace(/[^\d.,]/g, ""); return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); };
+export const lerPreco = (s: string) => { const t = s.replace(/[^\d.,]/g, ""); return Number(t.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t); };

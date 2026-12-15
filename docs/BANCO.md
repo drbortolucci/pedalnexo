@@ -1,6 +1,6 @@
 # Banco e automações
 
-Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`, `catalogo_automatico`, `catalogo_preserva_cliques`, `lojas_fisicas_osm`, `lojas_tentar_de_hora_em_hora`.
+Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`, `catalogo_automatico`, `catalogo_preserva_cliques`, `lojas_fisicas_osm`, `lojas_tentar_de_hora_em_hora`, `comunidade_e_usadas`.
 
 Cada negócio tem `empresa_id`. `empresas`, `criterios` e `notas_score` são do grupo.
 
@@ -11,6 +11,9 @@ Cada negócio tem `empresa_id`. `empresas`, `criterios` e `notas_score` são do 
 | envios | formulários à espera de decisão | fundador |
 | avaliacoes | notas, moderadas antes de valer | autor e fundador |
 | bicicletas | garagem | dono |
+| pessoas, posts, comentarios, curtidas | comunidade | todos veem o que está ativo; curtida só o autor |
+| anuncios | bikes usadas. A coluna `whatsapp` não é legível pela API: sai por `contato_anuncio`, até 20 por dia | todos, só ativos e no prazo |
+| denuncias | três pendentes tiram do ar | fundador, por `fila_comunidade` |
 | oportunidades, lancamentos | CRM e financeiro | fundador |
 | visitas, cliques, indicadores, relatorios | medição | fundador |
 | automacoes, execucoes, auditoria, config | operação | fundador |
@@ -26,6 +29,7 @@ Administrador = e-mail confirmado que consta em `interno.membros` (esquema fora 
 | privacidade | 02h00 | 3 |
 | ofertas | a cada 6 h | 3 |
 | lojas_fisicas | semanal, com nova tentativa a cada hora se falhar (função `supabase/functions/lojas`, OpenStreetMap) | 3 |
+| fotos_sem_uso | 02h20 (função `supabase/functions/fotos`) | 3 |
 | catalogo | a cada 6 h (função `supabase/functions/catalogo`, API oficial da Shopee) | 3 |
 | otimizacao | segunda 05h00 | 3 |
 | relatorio | 06h00 | 3 |
@@ -34,6 +38,12 @@ Administrador = e-mail confirmado que consta em `interno.membros` (esquema fora 
 
 Todas passam por `interno.rodar`, que respeita o botão de emergência, o liga/desliga de cada uma e registra o resultado.
 Os avisos de "SECURITY DEFINER" do Supabase são esperados: as funções públicas validam a entrada e as do fundador conferem `sou_admin()`.
+
+## Comunidade
+- Primeira publicação de cada pessoa fica `pendente`. Aprovada por `moderar`, a pessoa vira `confiavel` e as próximas saem na hora. Recusa desfaz.
+- Bloqueio fica em `interno.bloqueados` e vale mesmo se a pessoa apagar e recriar o perfil.
+- Fotos no bucket público `pedalnexo`, pasta = id do usuário, até 1 MB, 60 por dia.
+- `interno.comunidade_log` guarda IP por seis meses (Marco Civil, art. 15).
 
 ## Nota das oficinas
 Média bayesiana: (5 × média geral + soma das notas) ÷ (5 + quantidade). Só contam avaliações aprovadas.

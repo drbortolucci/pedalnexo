@@ -5,12 +5,13 @@ import { EMPRESA } from "@/lib/config";
 import { sb } from "@/lib/supabase";
 import { Aprovacoes } from "./Aprovacoes";
 import { Automacoes } from "./Automacoes";
+import { Comunidade } from "./Comunidade";
 import { Financeiro } from "./Financeiro";
 import { Hoje } from "./Hoje";
 import { Parcerias } from "./Parcerias";
 import { Produtos } from "./Produtos";
 import { Simulador } from "./Simulador";
-const ABAS = { hoje: "Hoje", aprovacoes: "Aprovações", produtos: "Produtos", parcerias: "Parcerias", financeiro: "Financeiro", simulador: "Simulador", automacoes: "Automações" };
+const ABAS = { hoje: "Hoje", aprovacoes: "Aprovações", comunidade: "Comunidade", produtos: "Produtos", parcerias: "Parcerias", financeiro: "Financeiro", simulador: "Simulador", automacoes: "Automações" };
 export type Aba = keyof typeof ABAS;
 export function Controle() {
   const [ok, setOk] = useState<boolean | null>(null), [aba, setAba] = useState<Aba>("hoje"), [empresa, setEmpresa] = useState(EMPRESA);
@@ -20,6 +21,6 @@ export function Controle() {
   return <>
     <h1 style={{ fontSize: "2.2rem", marginBottom: "1.25rem" }}>Controle{empresa !== EMPRESA && `: ${empresa}`}</h1>
     <div className="abas" role="tablist" aria-label="Áreas do controle">{(Object.keys(ABAS) as Aba[]).map((k) => <button key={k} role="tab" id={`aba-${k}`} aria-controls="painel" aria-selected={aba === k} onClick={() => setAba(k)}>{ABAS[k]}</button>)}</div>
-    <div role="tabpanel" id="painel" aria-labelledby={`aba-${aba}`}>{{ hoje: <Hoje empresa={empresa} ir={setAba} />, aprovacoes: <Aprovacoes empresa={empresa} />, produtos: <Produtos empresa={empresa} />, parcerias: <Parcerias empresa={empresa} />, financeiro: <Financeiro empresa={empresa} />, simulador: <Simulador />, automacoes: <Automacoes empresa={empresa} /> }[aba]}</div>
+    <div role="tabpanel" id="painel" aria-labelledby={`aba-${aba}`}>{{ hoje: <Hoje empresa={empresa} ir={setAba} />, aprovacoes: <Aprovacoes empresa={empresa} />, comunidade: <Comunidade empresa={empresa} />, produtos: <Produtos empresa={empresa} />, parcerias: <Parcerias empresa={empresa} />, financeiro: <Financeiro empresa={empresa} />, simulador: <Simulador />, automacoes: <Automacoes empresa={empresa} /> }[aba]}</div>
   </>;
 }

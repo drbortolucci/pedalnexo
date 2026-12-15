@@ -8,6 +8,8 @@ const T = `## O que guardamos
 - **Formulários:** o que você escreve, a data e a sua autorização. Usamos só para atender aquele pedido.
 - **Conta:** e-mail e senha protegida por criptografia. Nem nós conseguimos ler a senha.
 - **Garagem:** sem conta, fica apenas no seu aparelho. Com conta, é guardada também no nosso banco e só você tem acesso pelo site.
+- **Comunidade e usadas:** apelido, cidade, estado, textos, fotos e curtidas. Ao publicar ou pedir um contato, registramos data, hora e endereço de internet por seis meses, como pede o Marco Civil da Internet.
+- **Fotos:** são reduzidas no seu aparelho antes do envio, e a localização gravada pela câmera é descartada.
 - **Visitas:** contamos quantas vezes cada página foi aberta, sem cookie de rastreamento e sem identificar você.
 - **Localização:** só se você tocar no botão e permitir. Arredondamos a posição para cerca de 1 km, usamos para calcular a distância das lojas e não guardamos.
 - **Proteção contra abuso:** ao enviar um formulário, guardamos por até dois dias um código derivado do seu endereço de internet.
@@ -16,13 +18,15 @@ const T = `## O que guardamos
 
 Cadastros de oficinas, grupos, eventos e trilhas são publicados depois da conferência. O e-mail de quem enviou não aparece. Nas avaliações, seu nome e e-mail também não aparecem.
 
+Na comunidade, apelido, cidade, estado, textos e fotos são públicos e podem aparecer em buscadores. O WhatsApp de um anúncio só aparece para quem tem conta e pede o contato. Se alguém publicou algo sobre você, denuncie ou use o formulário ao lado, mesmo sem conta.
+
 ## Com quem compartilhamos
 
 Nossos dados ficam no Supabase, em São Paulo, e o site é hospedado na Vercel. Ao pedir um orçamento, os dados do pedido vão para a oficina escolhida. Não vendemos dados. Dados para seguradoras só são enviados com uma nova autorização sua.
 
 ## Por quanto tempo
 
-Envios recusados são apagados em 90 dias. Os demais ficam enquanto forem necessários para o pedido ou até você pedir a exclusão.
+Envios e publicações recusados são apagados em 90 dias, e as fotos deles em até dois dias. Anúncios vencidos somem em 180 dias. Ao apagar seu perfil da comunidade, tudo o que você publicou sai do ar na hora e as fotos são apagadas em até dois dias. Os demais ficam enquanto forem necessários para o pedido ou até você pedir a exclusão.
 
 ## Seus direitos
 

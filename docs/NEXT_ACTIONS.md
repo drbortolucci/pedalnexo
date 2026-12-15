@@ -8,7 +8,7 @@ Atualizado em 15/12/2026.
 3. **Criar a conta do fundador** em `/entrar` com o e-mail autorizado e abrir `/controle`.
 4. **Chaves da Shopee:** afiliado aprovado em https://affiliate.shopee.com.br, menu Open API. Colar em Supabase > Edge Functions > Secrets como `SHOPEE_APP_ID` e `SHOPEE_SECRET`. A loja enche sozinha na rodada seguinte.
    **Programa de afiliados do Mercado Livre:** https://www.mercadolivre.com.br/l/afiliados-home. Sem isso não há comissão.
-5. **Serviço de e-mail (SMTP) com o domínio verificado.** Sem isso só o fundador consegue confirmar conta, e o relatório não sai por e-mail.
+5. **Serviço de e-mail (SMTP) com o domínio verificado.** Trava a comunidade e as usadas: sem isso só o fundador consegue confirmar conta. NÃO desligar a confirmação de e-mail no Supabase para contornar: o painel reconhece o fundador pelo e-mail confirmado, e qualquer pessoa poderia se cadastrar com o e-mail dele.
 6. **Razão social ou nome do responsável** na política de privacidade, exigência da LGPD.
 7. Pesquisa de marca no INPI.
 8. **Plano Pro da Vercel (US$ 20/mês) antes de ativar links de afiliado.** O plano Hobby só permite uso não comercial.
@@ -22,12 +22,18 @@ DNS: `pedalnexo.com.br` A 76.76.21.21; `www` CNAME cname.vercel-dns.com.
 - Bicicletarias vêm do OpenStreetMap pela instância da Private.coffee. A rotina tenta de hora em hora até conseguir, depois uma vez por semana. Conferir `execucoes` e `select count(*) from pontos`.
 - Não usar o servidor overpass-api.de: ele pede que rotinas automáticas não o usem.
 
+## Comunidade (`/comunidade`) e usadas (`/usadas`)
+- Pronto: perfil, mural com fotos, curtida, comentário, anúncio grátis de 60 dias, denúncia, fila de moderação em `/controle` > Comunidade, limpeza de fotos.
+- Regras no banco testadas em transação desfeita (24 verificações). Telas testadas com dados simulados. Falta o teste real com uma conta, que depende do SMTP.
+- Armazenamento grátis do Supabase: 1 GB. Acompanhar.
+- Pedir a um advogado a revisão dos termos, por causa do Marco Civil, da LGPD e do ECA Digital.
+
 ## Próximo passo técnico
 Adaptador do Mercado Livre (preço e disponibilidade) assim que houver credencial; depois e-mail transacional; depois MFA na conta do fundador.
 
 ## Testes
 - No ar em 15/12/2026, em pedalnexo.vercel.app: 19 endereços respondem 200, inexistentes dão 404, formulário grava no banco, painel fechado para visitante, 7 rotinas executadas sem falha.
 - Ainda não testado no ar: entrada do fundador no painel e confirmação de conta por e-mail.
-- `npm test`: 24 testes, aprovados.
+- `npm test`: 28 testes, aprovados.
 - Banco: permissões de visitante, usuário e fundador, limite de envios, consentimento, oferta vencida e emergência, aprovados em transação desfeita.
 - Interface: planejador, garagem, GPX, formulário, conta e todas as abas do painel, com dados simulados.

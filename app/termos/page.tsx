@@ -18,6 +18,21 @@ As informações são gerais e podem estar desatualizadas. Avalie as condições
 
 Envie apenas o que é verdadeiro e que você pode publicar. Podemos recusar ou remover conteúdo falso, ofensivo, que exponha terceiros ou que leve a local sem acesso permitido.
 
+## Bikes usadas
+
+Anunciar é grátis. A PedalNexo publica o anúncio, mas não participa da venda, não recebe o pagamento e não confere a bike. Quem anuncia declara que é o dono e responde pelo que escreveu. É proibido anunciar bike roubada, sem procedência ou que não existe.
+
+## Regras da comunidade
+
+- Participa quem tem 18 anos ou mais.
+- Publique fotos suas ou com permissão de quem aparece nelas. Não publique fotos de crianças.
+- Não vale ofensa, assédio, discriminação, nudez, violência, golpe, propaganda repetida ou dado pessoal de outra pessoa.
+- Não divulgue trilha em área privada sem autorização.
+- A primeira publicação de cada pessoa passa por conferência. Denúncias podem tirar um conteúdo do ar até ele ser analisado.
+- Quem descumpre pode ter o conteúdo removido e a participação suspensa. Para contestar, use o formulário de privacidade e contato.
+
+O que você publica continua sendo seu. Você nos autoriza a mostrar no site e apaga quando quiser.
+
 ## Avaliações
 
 Uma avaliação por pessoa para cada lugar, baseada em experiência real. A oficina pode contestar pelo formulário de privacidade e contato.
