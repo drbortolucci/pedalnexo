@@ -16,12 +16,18 @@ Atualizado em 15/12/2026.
 
 DNS: `pedalnexo.com.br` A 76.76.21.21; `www` CNAME cname.vercel-dns.com.
 
+## Buscador de bike (`/achar-bike`)
+- Pronto: tipo, orçamento, altura, tamanho, busca de bicicletarias por localização ou cidade.
+- Ofertas aparecem quando o catálogo tiver bicicletas, o que depende das chaves da Shopee. Hoje a única loja com adaptador é a Shopee.
+- Bicicletarias vêm do OpenStreetMap pela instância da Private.coffee. A rotina tenta de hora em hora até conseguir, depois uma vez por semana. Conferir `execucoes` e `select count(*) from pontos`.
+- Não usar o servidor overpass-api.de: ele pede que rotinas automáticas não o usem.
+
 ## Próximo passo técnico
 Adaptador do Mercado Livre (preço e disponibilidade) assim que houver credencial; depois e-mail transacional; depois MFA na conta do fundador.
 
 ## Testes
 - No ar em 15/12/2026, em pedalnexo.vercel.app: 19 endereços respondem 200, inexistentes dão 404, formulário grava no banco, painel fechado para visitante, 7 rotinas executadas sem falha.
 - Ainda não testado no ar: entrada do fundador no painel e confirmação de conta por e-mail.
-- `npm test`: 7 testes de cálculo, aprovados.
+- `npm test`: 24 testes, aprovados.
 - Banco: permissões de visitante, usuário e fundador, limite de envios, consentimento, oferta vencida e emergência, aprovados em transação desfeita.
 - Interface: planejador, garagem, GPX, formulário, conta e todas as abas do painel, com dados simulados.

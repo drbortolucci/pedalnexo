@@ -5,7 +5,7 @@ export const MARCA = {
   titulo: "PedalNexo: planeje o pedal e cuide da sua bike",
   descricao: "Planeje o pedal, cuide da bike e encontre trilhas, oficinas, grupos e ofertas de ciclismo no Brasil.",
   cor: "#b5302b",
-  menu: [["/loja", "Loja"], ["/radar", "Radar"], ["/oficinas", "Oficinas"], ["/trilhas", "Trilhas"], ["/grupos", "Grupos"], ["/eventos", "Eventos"], ["/revista", "Revista"]],
+  menu: [["/achar-bike", "Achar bike"], ["/loja", "Loja"], ["/radar", "Radar"], ["/oficinas", "Oficinas"], ["/trilhas", "Trilhas"], ["/grupos", "Grupos"], ["/eventos", "Eventos"], ["/revista", "Revista"]],
   acao: ["/garagem", "Minha garagem"],
 } as const;
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.pedalnexo.com.br";

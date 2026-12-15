@@ -6,6 +6,10 @@ type Busca = { cat: string; q: string; tem: RegExp; min: number; max: number };
 // "tem" é o que o nome do produto precisa dizer. A busca da loja devolve muita coisa parecida.
 export const BUSCAS: Busca[] = [
   { cat: "mtb", q: "bicicleta mtb aro 29", tem: /^(?=.*(bicicleta|bike))(?=.*(29|mtb|mountain))/, min: 600, max: 30000 },
+  { cat: "gravel", q: "bicicleta gravel", tem: /^(?=.*(bicicleta|bike))(?=.*gravel)/, min: 1500, max: 40000 },
+  { cat: "speed", q: "bicicleta speed aro 700", tem: /^(?=.*(bicicleta|bike))(?=.*(speed|road|aro ?700))/, min: 900, max: 40000 },
+  { cat: "eletricas", q: "bicicleta eletrica", tem: /^(?=.*(bicicleta|bike))(?=.*el[eé]tric)/, min: 2000, max: 30000 },
+  { cat: "urbanas", q: "bicicleta urbana retro aro 26", tem: /^(?=.*(bicicleta|bike))(?=.*(urbana|retr[oô]|passeio|dobr[aá]vel))/, min: 400, max: 10000 },
   { cat: "infantis", q: "bicicleta infantil aro 16", tem: /^(?=.*(bicicleta|bike))(?=.*(infantil|aro ?(12|16|20)))/, min: 200, max: 3000 },
   { cat: "pneus", q: "pneu bicicleta mtb 29", tem: /pneu/, min: 35, max: 900 },
   { cat: "pneus", q: "camara de ar bicicleta", tem: /c[aâ]mara/, min: 12, max: 200 },
@@ -35,7 +39,7 @@ const CICLISMO = /biciclet|\bbikes?\b|cicl[io]|mtb|speed|pedal|caramanhola|aro ?
 // Imitação, brinquedo, moto e lote não entram.
 const FORA = /r[eé]plica|similar|inspirad|primeira linha|1:1|miniatura|brinquedo|adesivo|chaveiro|\bmotos?\b|motocicl|carrinho|patinete|ergom[eé]tric|spinning|atacado|revenda|usad[oa]|defeito|fantasia/;
 
-const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60).replace(/-$/, "");
+const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60).replace(/-$/, "");
 export function filtrar(nos: No[], b: Busca) {
   return nos.filter((n) => {
     const t = (n.productName ?? "").toLowerCase(), p = Number(n.priceMin);

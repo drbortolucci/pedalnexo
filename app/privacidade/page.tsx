@@ -9,6 +9,7 @@ const T = `## O que guardamos
 - **Conta:** e-mail e senha protegida por criptografia. Nem nós conseguimos ler a senha.
 - **Garagem:** sem conta, fica apenas no seu aparelho. Com conta, é guardada também no nosso banco e só você tem acesso pelo site.
 - **Visitas:** contamos quantas vezes cada página foi aberta, sem cookie de rastreamento e sem identificar você.
+- **Localização:** só se você tocar no botão e permitir. Arredondamos a posição para cerca de 1 km, usamos para calcular a distância das lojas e não guardamos.
 - **Proteção contra abuso:** ao enviar um formulário, guardamos por até dois dias um código derivado do seu endereço de internet.
 
 ## O que fica público

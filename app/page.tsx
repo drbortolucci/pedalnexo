@@ -37,7 +37,7 @@ export default async function Home() {
     </div></section>
     <section className="secao"><div className="larg dois">
       <div><h2>Da revista</h2><ul className="linhas">{ARTIGOS.slice(0, 4).map((a) => <li key={a.slug}><Link href={`/revista/${a.slug}`}><div><h3>{a.titulo}</h3><p className="suave">{a.resumo}</p></div></Link></li>)}</ul></div>
-      <div><h2>Perto de você</h2><ul className="linhas">{PERTO.map(([t, h, nome, txt], i) => <li key={t}><Link href={h}><div><h3>{nome}</h3><p className="suave pequeno">{txt}</p></div>{!!qtd[i]?.length && <strong>{qtd[i]!.length}</strong>}</Link></li>)}</ul></div>
+      <div><h2>Perto de você</h2><ul className="linhas"><li><Link href="/achar-bike"><div><h3>Achar minha bike</h3><p className="suave pequeno">Diga o tipo e o orçamento. Veja tamanho, ofertas e lojas próximas.</p></div></Link></li>{PERTO.map(([t, h, nome, txt], i) => <li key={t}><Link href={h}><div><h3>{nome}</h3><p className="suave pequeno">{txt}</p></div>{!!qtd[i]?.length && <strong>{qtd[i]!.length}</strong>}</Link></li>)}</ul></div>
     </div></section>
   </>;
 }
