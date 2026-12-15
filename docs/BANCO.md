@@ -1,0 +1,33 @@
+# Banco e automações
+
+Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`.
+
+| Tabela | Uso | Quem lê |
+|---|---|---|
+| produtos, precos_historico | catálogo e radar | todos, só itens ativos |
+| locais | oficinas, grupos, eventos, trilhas | todos, só ativos |
+| envios | formulários à espera de decisão | fundador |
+| avaliacoes | notas, moderadas antes de valer | autor e fundador |
+| bicicletas | garagem | dono |
+| oportunidades, lancamentos | CRM e financeiro | fundador |
+| visitas, cliques, indicadores, relatorios | medição | fundador |
+| automacoes, execucoes, auditoria, config | operação | fundador |
+
+Fundador = e-mail confirmado que consta em `interno.admins` (esquema fora da API).
+
+## Rotinas (pg_cron, em UTC; horário abaixo de São Paulo)
+| Rotina | Quando | Nível |
+|---|---|---|
+| consolidar | 00h05 | 3 |
+| rankings | 00h20 | 3 |
+| eventos | 00h30 | 3 |
+| privacidade | 02h00 | 3 |
+| ofertas | a cada 6 h | 3 |
+| otimizacao | segunda 05h00 | 3 |
+| relatorio | 06h00 | 3 |
+
+Todas passam por `interno.rodar`, que respeita o botão de emergência, o liga/desliga de cada uma e registra o resultado.
+Os avisos de "SECURITY DEFINER" do Supabase são esperados: as funções públicas validam a entrada e as do fundador conferem `sou_admin()`.
+
+## Nota das oficinas
+Média bayesiana: (5 × média geral + soma das notas) ÷ (5 + quantidade). Só contam avaliações aprovadas.

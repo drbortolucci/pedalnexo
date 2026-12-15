@@ -1,0 +1,36 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import { sb } from "@/lib/supabase";
+const MSG: Record<string, string> = { invalid_credentials: "E-mail ou senha não conferem.", email_not_confirmed: "Confirme seu e-mail pelo link que enviamos antes de entrar.", weak_password: "Escolha uma senha mais forte, com pelo menos 8 caracteres.", over_email_send_rate_limit: "Muitos e-mails enviados há pouco. Tente de novo em uma hora.", email_address_not_authorized: "O cadastro por e-mail ainda está sendo liberado. Sua garagem funciona sem conta neste aparelho.", user_already_exists: "Já existe uma conta com este e-mail. Entre ou recupere a senha." };
+export function Conta() {
+  const [modo, setModo] = useState<"entrar" | "criar" | "esqueci" | "nova">("entrar"), [email, setEmail] = useState<string | null>(null), [admin, setAdmin] = useState(false), [msg, setMsg] = useState<{ t: string; erro?: boolean } | null>(null), [indo, setIndo] = useState(false);
+  useEffect(() => {
+    const ver = async () => { const { data } = await sb.auth.getUser(); setEmail(data.user?.email ?? null); setAdmin(data.user ? !!(await sb.rpc("sou_admin")).data : false); };
+    ver();
+    const { data } = sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") setModo("nova"); setTimeout(ver, 0); });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  async function agir(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget), em = String(f.get("email") ?? "").trim(), senha = String(f.get("senha") ?? ""); setIndo(true); setMsg(null);
+    const volta = `${location.origin}/entrar`;
+    const { error } = modo === "entrar" ? await sb.auth.signInWithPassword({ email: em, password: senha }) : modo === "criar" ? await sb.auth.signUp({ email: em, password: senha, options: { emailRedirectTo: volta } }) : modo === "esqueci" ? await sb.auth.resetPasswordForEmail(em, { redirectTo: volta }) : await sb.auth.updateUser({ password: senha });
+    setIndo(false);
+    if (error) return setMsg({ erro: true, t: MSG[error.code ?? ""] ?? "Não deu certo agora. Confira os dados e tente de novo." });
+    if (modo === "criar") setMsg({ t: "Enviamos um link de confirmação ao seu e-mail. Abra o link e depois entre aqui." });
+    if (modo === "esqueci") setMsg({ t: "Se houver uma conta com este e-mail, o link para trocar a senha está a caminho." });
+    if (modo === "nova") { setModo("entrar"); setMsg({ t: "Senha trocada." }); }
+  }
+  const aviso = msg && <p className={`aviso ${msg.erro ? "erro" : "certo"}`} role={msg.erro ? "alert" : "status"}>{msg.t}</p>;
+  if (email && modo !== "nova") return <div className="pilha"><p>Você entrou como <strong>{email}</strong>.</p>{aviso}<div className="acoes"><Link className="botao sinal" href="/garagem">Abrir minha garagem</Link>{admin && <Link className="botao" href="/controle">Abrir o controle</Link>}<button className="botao claro" onClick={() => sb.auth.signOut()}>Sair</button></div></div>;
+  const rot = { entrar: "Entrar", criar: "Criar conta", esqueci: "Enviar link", nova: "Salvar senha" }[modo];
+  return (
+    <form onSubmit={agir} className="pilha" style={{ maxWidth: 420 }}>
+      {modo !== "nova" && <label className="campo"><span>E-mail</span><input name="email" type="email" autoComplete="email" required /></label>}
+      {modo !== "esqueci" && <label className="campo"><span>{modo === "nova" ? "Nova senha" : "Senha"}{modo !== "entrar" && " (mínimo de 8 caracteres)"}</span><input name="senha" type="password" minLength={modo === "entrar" ? 1 : 8} autoComplete={modo === "entrar" ? "current-password" : "new-password"} required /></label>}
+      {modo === "criar" && <label className="aceite"><input type="checkbox" required /><span>Li os <Link href="/termos">termos de uso</Link> e a <Link href="/privacidade">política de privacidade</Link>.</span></label>}
+      {aviso}<button className="botao sinal" disabled={indo}>{rot}</button>
+      {modo !== "nova" && <div className="acoes">{(["entrar", "criar", "esqueci"] as const).filter((x) => x !== modo).map((x) => <button key={x} type="button" className="botao claro mini" onClick={() => { setModo(x); setMsg(null); }}>{{ entrar: "Já tenho conta", criar: "Criar uma conta", esqueci: "Esqueci a senha" }[x]}</button>)}</div>}
+    </form>
+  );
+}

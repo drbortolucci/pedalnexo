@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { Cabeca } from "@/components/Cabeca";
+import { Formulario } from "@/components/Formulario";
+import { Texto } from "@/components/Texto";
+export const metadata: Metadata = { title: "Política de privacidade", alternates: { canonical: "/privacidade" } };
+const T = `## O que guardamos
+
+- **Formulários:** o que você escreve, a data e a sua autorização. Usamos só para atender aquele pedido.
+- **Conta:** e-mail e senha protegida por criptografia. Nem nós conseguimos ler a senha.
+- **Garagem:** sem conta, fica apenas no seu aparelho. Com conta, é guardada também no nosso banco e só você tem acesso pelo site.
+- **Visitas:** contamos quantas vezes cada página foi aberta, sem cookie de rastreamento e sem identificar você.
+- **Proteção contra abuso:** ao enviar um formulário, guardamos por até dois dias um código derivado do seu endereço de internet.
+
+## O que fica público
+
+Cadastros de oficinas, grupos, eventos e trilhas são publicados depois da conferência. O e-mail de quem enviou não aparece. Nas avaliações, seu nome e e-mail também não aparecem.
+
+## Com quem compartilhamos
+
+Nossos dados ficam no Supabase, em São Paulo, e o site é hospedado na Vercel. Ao pedir um orçamento, os dados do pedido vão para a oficina escolhida. Não vendemos dados. Dados para seguradoras só são enviados com uma nova autorização sua.
+
+## Por quanto tempo
+
+Envios recusados são apagados em 90 dias. Os demais ficam enquanto forem necessários para o pedido ou até você pedir a exclusão.
+
+## Seus direitos
+
+A Lei Geral de Proteção de Dados garante acesso, correção, exclusão e cancelamento da autorização. Use o formulário ao lado. Você também pode reclamar à Autoridade Nacional de Proteção de Dados.
+
+Última atualização: 15 de dezembro de 2026.`;
+export default function P() { return <><Cabeca t="Política de privacidade" /><div className="larg secao dois"><div className="artigo"><Texto t={T} /></div><div className="pilha"><h2>Fazer um pedido</h2><Formulario tipo="privacidade" /></div></div></>; }

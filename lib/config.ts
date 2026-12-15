@@ -1,0 +1,12 @@
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pedalnexo.com.br";
+// Chave publicável: foi feita para ir ao navegador. O acesso aos dados é controlado pelas regras do banco (RLS).
+export const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gotxjatjajvtwzpfsmwl.supabase.co";
+export const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "sb_publishable_ZR4iaQ8wwsHL6-Zfk-X7LQ_phDNEm_x";
+
+export const CATEGORIAS: Record<string, string> = {
+  "mtb": "Mountain bike", "speed": "Speed", "gravel": "Gravel", "eletricas": "Elétricas", "urbanas": "Urbanas", "infantis": "Infantis",
+  "transmissao": "Transmissão", "suspensao": "Suspensão", "rodas": "Rodas", "pneus": "Pneus", "freios": "Freios", "componentes": "Outros componentes",
+  "capacetes": "Capacetes", "vestuario": "Vestuário", "sapatilhas": "Sapatilhas", "oculos": "Óculos", "acessorios": "Acessórios",
+  "nutricao": "Nutrição e hidratação", "tecnologia": "Tecnologia", "ferramentas": "Ferramentas e manutenção", "transporte": "Transporte", "bikepacking": "Bikepacking",
+};
+export const UFS = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
