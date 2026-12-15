@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Elo } from "./Marca";
 import { EMPRESA, MARCA, SB_KEY, SB_URL } from "@/lib/config";
 
-export function Topo() {
+export function Topo({ temLoja = false }: { temLoja?: boolean }) {
   const rota = usePathname() ?? "/";
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -15,7 +15,7 @@ export function Topo() {
     fetch(`${SB_URL}/rest/v1/rpc/contar_visita`, { method: "POST", keepalive: true, headers: { apikey: SB_KEY, "content-type": "application/json" }, body: JSON.stringify({ p_caminho: rota, p_empresa: EMPRESA }) }).catch(() => {});
   }, [rota]);
   const links = <>
-    {MARCA.menu.map(([h, t]) => <Link key={h} href={h} aria-current={rota.startsWith(h) ? "page" : undefined}>{t}</Link>)}
+    {MARCA.menu.filter(([h]) => temLoja || (h !== "/loja" && h !== "/radar")).map(([h, t]) => <Link key={h} href={h} aria-current={rota.startsWith(h) ? "page" : undefined}>{t}</Link>)}
     <Link className="botao" href={MARCA.acao[0]}>{MARCA.acao[1]}</Link>
   </>;
   return (

@@ -1,6 +1,6 @@
 # Banco e automações
 
-Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`.
+Projeto Supabase `pedalnext` (ref `gotxjatjajvtwzpfsmwl`, São Paulo). Migrações no histórico do projeto: `fundacao_pedalnexo`, `automacoes_pedalnexo`, `visitas_fuso_sao_paulo`, `multiempresa_estrutura`, `multiempresa_funcoes`, `catalogo_automatico`, `catalogo_preserva_cliques`.
 
 Cada negócio tem `empresa_id`. `empresas`, `criterios` e `notas_score` são do grupo.
 
@@ -25,6 +25,7 @@ Administrador = e-mail confirmado que consta em `interno.membros` (esquema fora 
 | eventos | 00h30 | 3 |
 | privacidade | 02h00 | 3 |
 | ofertas | a cada 6 h | 3 |
+| catalogo | a cada 6 h (função `supabase/functions/catalogo`, API oficial da Shopee) | 3 |
 | otimizacao | segunda 05h00 | 3 |
 | relatorio | 06h00 | 3 |
 | grupo_diario | 06h05 | 3 |

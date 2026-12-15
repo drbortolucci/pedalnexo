@@ -1,5 +1,6 @@
 export type Produto = {
   id: number; slug: string; nome: string; categoria: string; marca: string | null; condicao: "novo" | "usado"; preco: number;
+  loja: "mercado_livre" | "shopee" | "amazon" | "awin"; vendas: number | null; avaliacao: number | null; automatico?: boolean;
   imagem_url: string | null; link_afiliado: string; resumo: string | null; status: "ativo" | "revalidar" | "inativo"; preco_verificado_em: string;
 };
 export type TipoLocal = "oficina" | "grupo" | "evento" | "trilha";

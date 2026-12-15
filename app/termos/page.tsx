@@ -8,7 +8,7 @@ A PedalNexo reúne informação, ferramentas e indicações para ciclistas. Não
 
 ## Compras
 
-Os links da loja levam ao Mercado Livre. Preço, estoque, entrega, troca e garantia são responsabilidade do vendedor e da plataforma. Podemos receber comissão pela compra, e isso não altera o preço que você paga.
+Os links da loja levam a lojas parceiras, como Shopee e Mercado Livre. Preço, estoque, entrega, troca e garantia são responsabilidade do vendedor e da plataforma. Podemos receber comissão pela compra, e isso não altera o preço que você paga.
 
 ## Trilhas, calculadoras e guias
 

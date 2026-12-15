@@ -13,6 +13,8 @@ export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.pedalnexo.c
 export const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gotxjatjajvtwzpfsmwl.supabase.co";
 export const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "sb_publishable_ZR4iaQ8wwsHL6-Zfk-X7LQ_phDNEm_x";
 
+export const LOJAS = { mercado_livre: "no Mercado Livre", shopee: "na Shopee", amazon: "na Amazon", awin: "na loja" } as const;
+
 export const CATEGORIAS: Record<string, string> = {
   "mtb": "Mountain bike", "speed": "Speed", "gravel": "Gravel", "eletricas": "Elétricas", "urbanas": "Urbanas", "infantis": "Infantis",
   "transmissao": "Transmissão", "suspensao": "Suspensão", "rodas": "Rodas", "pneus": "Pneus", "freios": "Freios", "componentes": "Outros componentes",

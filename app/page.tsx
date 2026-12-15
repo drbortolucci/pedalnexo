@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Planejador } from "@/components/Planejador";
+import { CartaoProduto } from "@/components/Catalogo";
 import { ARTIGOS } from "@/content/artigos";
 import { num, REVISOES } from "@/lib/calculos";
 import { CATEGORIAS } from "@/lib/config";
-import { locais } from "@/lib/dados";
-import type { TipoLocal } from "@/lib/tipos";
+import { locais, produtos } from "@/lib/dados";
+import type { Produto, TipoLocal } from "@/lib/tipos";
 export const revalidate = 300;
 const PERTO: [TipoLocal, string, string, string][] = [
   ["trilha", "/trilhas", "Trilhas", "Abra um GPX, veja a altimetria e publique rotas com acesso permitido."],
@@ -12,10 +13,22 @@ const PERTO: [TipoLocal, string, string, string][] = [
   ["grupo", "/grupos", "Grupos de pedal", "Encontre gente no seu ritmo e na sua cidade."],
   ["evento", "/eventos", "Eventos", "Provas, passeios e cicloturismo com link oficial de inscrição."],
 ];
+/** Vitrine com uma categoria por vez, para não sair tudo pneu. A lista já vem por vendas. */
+function variar(p: Produto[], n: number) {
+  const f = new Map<string, Produto[]>(); p.forEach((x) => f.set(x.categoria, [...(f.get(x.categoria) ?? []), x]));
+  const s: Produto[] = []; for (let i = 0; s.length < n && i < 10; i++) for (const l of f.values()) if (l[i] && s.length < n) s.push(l[i]);
+  return s;
+}
 export default async function Home() {
-  const qtd = await Promise.all(PERTO.map(([t]) => locais(t)));
+  const [loja, ...qtd] = await Promise.all([produtos(), ...PERTO.map(([t]) => locais(t))]);
+  const vitrine = variar(loja ?? [], 8), cats = [...new Set((loja ?? []).map((p) => p.categoria))];
   return <>
     <Planejador titulo={<h1>Quanto de água, comida e tempo pede o seu próximo pedal?</h1>} texto={<p>Ajuste a rota e o calor do dia. A faixa abaixo sobe junto com o seu percurso.</p>} />
+    {!!vitrine.length && <section className="secao"><div className="larg">
+      <div className="acoes" style={{ justifyContent: "space-between" }}><h2>Mais vendidos para pedalar</h2><Link className="botao" href="/loja">Ver todos os {loja!.length}</Link></div>
+      <ul className="etiquetas">{cats.map((c) => <li key={c}><Link href={`/loja?categoria=${c}`}>{CATEGORIAS[c] ?? c}</Link></li>)}</ul>
+      <div className="produtos">{vitrine.map((p) => <CartaoProduto key={p.id} p={p} />)}</div>
+    </div></section>}
     <section className="estrada secao"><div className="larg">
       <h2>Sua bike avisa a hora de cada cuidado</h2>
       <p className="suave" style={{ marginTop: ".75rem" }}>Cadastre a bicicleta na garagem, atualize a quilometragem e veja o que está vencendo. Estes são os intervalos de partida:</p>
@@ -25,10 +38,6 @@ export default async function Home() {
     <section className="secao"><div className="larg dois">
       <div><h2>Da revista</h2><ul className="linhas">{ARTIGOS.slice(0, 4).map((a) => <li key={a.slug}><Link href={`/revista/${a.slug}`}><div><h3>{a.titulo}</h3><p className="suave">{a.resumo}</p></div></Link></li>)}</ul></div>
       <div><h2>Perto de você</h2><ul className="linhas">{PERTO.map(([t, h, nome, txt], i) => <li key={t}><Link href={h}><div><h3>{nome}</h3><p className="suave pequeno">{txt}</p></div>{!!qtd[i]?.length && <strong>{qtd[i]!.length}</strong>}</Link></li>)}</ul></div>
-    </div></section>
-    <section className="secao" style={{ background: "var(--concreto)" }}><div className="larg">
-      <h2>Loja por categoria</h2><p style={{ marginTop: ".75rem" }}>Produtos do Mercado Livre escolhidos um a um, com a data em que o preço foi conferido.</p>
-      <ul className="lista-cat">{Object.entries(CATEGORIAS).map(([k, v]) => <li key={k}><Link href={`/loja?categoria=${k}`}>{v}</Link></li>)}</ul>
     </div></section>
   </>;
 }

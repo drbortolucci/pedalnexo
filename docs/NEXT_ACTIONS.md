@@ -6,7 +6,8 @@ Atualizado em 15/12/2026.
 1. **DNS no Registro.br:** o domínio já foi adicionado na Vercel (endereço principal com `www`). Faltam os dois registros abaixo. Até lá só `pedalnexo.vercel.app` funciona.
 2. **Endereço do site no Supabase** (Authentication > URL Configuration): Site URL `https://www.pedalnexo.com.br` e redirect `https://www.pedalnexo.com.br/entrar`. Sem isso o link do e-mail de confirmação aponta para o lugar errado.
 3. **Criar a conta do fundador** em `/entrar` com o e-mail autorizado e abrir `/controle`.
-4. **Programa de afiliados do Mercado Livre:** https://www.mercadolivre.com.br/l/afiliados-home. Sem isso não há comissão.
+4. **Chaves da Shopee:** afiliado aprovado em https://affiliate.shopee.com.br, menu Open API. Colar em Supabase > Edge Functions > Secrets como `SHOPEE_APP_ID` e `SHOPEE_SECRET`. A loja enche sozinha na rodada seguinte.
+   **Programa de afiliados do Mercado Livre:** https://www.mercadolivre.com.br/l/afiliados-home. Sem isso não há comissão.
 5. **Serviço de e-mail (SMTP) com o domínio verificado.** Sem isso só o fundador consegue confirmar conta, e o relatório não sai por e-mail.
 6. **Razão social ou nome do responsável** na política de privacidade, exigência da LGPD.
 7. Pesquisa de marca no INPI.

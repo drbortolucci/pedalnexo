@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Elo } from "@/components/Marca";
 import { Topo } from "@/components/Topo";
 import { MARCA, SITE } from "@/lib/config";
+import { produtos } from "@/lib/dados";
 import "./globals.css";
 
 // Overpass descende da Highway Gothic, a letra das placas de estrada.
@@ -14,10 +15,12 @@ export const metadata: Metadata = {
   openGraph: { type: "website", locale: "pt_BR", siteName: MARCA.nome, description: MARCA.descricao },
 };
 export const viewport: Viewport = { themeColor: MARCA.cor };
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  const temLoja = !!(await produtos())?.length; // loja vazia não aparece no menu
+
   return (
     <html lang="pt-BR" className={fonte.variable}><body>
-      <Topo />
+      <Topo temLoja={temLoja} />
       <main id="conteudo">{children}</main>
       <footer className="rodape"><div className="larg">
         <div className="pilha"><p className="marca"><Elo />{MARCA.nome}</p><p className="pequeno">Links para lojas são de afiliado: podemos receber comissão pela compra, sem custo para você. Comissão não muda a posição de nenhum produto ou oficina.</p></div>
