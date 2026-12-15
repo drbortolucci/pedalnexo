@@ -1,4 +1,4 @@
-export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pedalnexo.com.br";
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.pedalnexo.com.br";
 // Chave publicável: foi feita para ir ao navegador. O acesso aos dados é controlado pelas regras do banco (RLS).
 export const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gotxjatjajvtwzpfsmwl.supabase.co";
 export const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "sb_publishable_ZR4iaQ8wwsHL6-Zfk-X7LQ_phDNEm_x";
