@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Elo } from "./Marca";
+import { Logo } from "./Marca";
 import { EMPRESA, MARCA, SB_KEY, SB_URL } from "@/lib/config";
 
 export function Topo({ temLoja = false }: { temLoja?: boolean }) {
@@ -22,7 +22,7 @@ export function Topo({ temLoja = false }: { temLoja?: boolean }) {
     <header className="topo">
       <a className="pular" href="#conteudo">Pular para o conteúdo</a>
       <div className="larg">
-        <Link className="marca" href="/" aria-label={`${MARCA.nome}, página inicial`}><Elo />{MARCA.nome}</Link>
+        <Link className="marca" href="/" aria-label={`${MARCA.nome}, página inicial`}><Logo /></Link>
         <nav className="larga" aria-label="Principal">{links}</nav>
         <details ref={menu}><summary>Menu</summary><nav aria-label="Principal">{links}</nav></details>
       </div>
