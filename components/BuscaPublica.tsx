@@ -1,17 +1,29 @@
 "use client";
-import {useState} from "react";
-const fontes: Record<string,string[][]> = {"trilha":[["Circuito Vale Europeu","SC","https://valeeuropeucatarinense.com.br/circuito-cicloturismo/"],["Circuito Costa Verde e Mar","SC","https://www.clubedecicloturismo.com.br/o-clube"],["Circuito das Araucárias","SC","https://www.clubedecicloturismo.com.br/o-clube"],["Caminho da Fé","SP / MG","https://www.bikersriopardo.com.br/cicloviagem"],["Serra da Canastra","MG","https://www.bikersriopardo.com.br/cicloviagem"]],"grupo":[["Randonneur Cicloloucos","RS","https://www.cicloloucos.com.br/"],["Audax Floripa","SC","https://audaxfloripa.com.br/"],["Audax Curitiba","PR","https://www.randonneursbrasil.org/calendario-2027/"],["Audax Minas","MG","https://www.randonneursbrasil.org/calendario-2027/"],["Lagos Randonneurs","RJ","https://www.randonneursbrasil.org/calendario-2027/"],["Randoneiro Cristal","GO","https://www.randonneursbrasil.org/calendario-2027/"],["Randonneurs Litoral","SP","https://www.randonneursbrasil.org/calendario-2027/"],["Audax Rota do Cacau","BA","https://www.randonneursbrasil.org/calendario-2027/"],["Inconfidentes Pedalantes","MG","https://www.randonneursbrasil.org/calendario-2027/"],["Urussanga Ciclismo","SC","https://www.randonneursbrasil.org/calendario-2027/"]],"evento":[["BRM 200 km — Cicloloucos","09/01/2027 · RS","https://www.cicloloucos.com.br/"],["BRM 300 km — Audax Curitiba","16/01/2027 · PR","https://www.randonneursbrasil.org/calendario-2027/"],["BRM 200 km — Audax Rota do Cacau","20/02/2027 · BA","https://www.randonneursbrasil.org/calendario-2027/"],["BRM 300 km — Audax Floripa","28/02/2027 · SC","https://audaxfloripa.com.br/"],["BRM 400 km — Audax Floripa","03/04/2027 · SC","https://audaxfloripa.com.br/"]],"oficina":[]};
-type Item={type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>};
-export function BuscaPublica({tipo}:{tipo:"oficina"|"trilha"|"grupo"|"evento"}){
- const [cidade,S]=useState(""),[raio,R]=useState("30"),[items,I]=useState<Item[]>([]),[status,T]=useState(""),[busy,B]=useState(false);
- const [filtro,F]=useState("");
- const normal=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
- const estados:Record<string,string>={"sao paulo":"SP","rio de janeiro":"RJ","minas gerais":"MG","parana":"PR","santa catarina":"SC","rio grande do sul":"RS","bahia":"BA","goias":"GO"};
- const filtrados=(fontes[tipo]||[]).filter(([nome,regiao])=>{if(!filtro)return true;const partes=normal(filtro).split(",").map(s=>s.trim());return partes.every(p=>{const uf=estados[p]||p.toUpperCase();return normal(nome).includes(p)||normal(regiao).includes(p)||regiao.split(/[^A-Z]+/).includes(uf);});});
- const termo={oficina:"bicicletarias e oficinas de bicicleta",trilha:"trilhas de ciclismo",grupo:"grupos de ciclismo",evento:"eventos de ciclismo"}[tipo];
- async function consultar(lat:number,lon:number){B(true);I([]);T("Buscando dados públicos…");try{const a="(around:"+Number(raio)*1000+","+lat+","+lon+")";const q=tipo==="oficina"?'nwr["shop"="bicycle"]'+a+';nwr["service:bicycle:repair"="yes"]'+a+';':'rel["route"~"^(bicycle|mtb)$"]'+a+';way["mtb:scale"]["name"]'+a+';';const res=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:"[out:json][timeout:25];("+q+");out center 100;"})});if(!res.ok)throw Error();const d=await res.json();const list=(d.elements as Item[]).filter(x=>x.tags?.name);I(list);T(list.length?list.length+" resultados com nome encontrados.":"Nenhum resultado com nome neste raio. Amplie a busca.");}catch{T("Fonte pública temporariamente indisponível. Use os links de busca abaixo.");}finally{B(false);}}
- async function buscar(){if(!cidade.trim())return;B(true);T("Localizando cidade…");try{const res=await fetch("https://nominatim.openstreetmap.org/search?format=json&countrycodes=br&limit=1&q="+encodeURIComponent(cidade));if(!res.ok)throw Error();const d=await res.json();if(!d.length){T("Cidade não encontrada.");B(false);return;}await consultar(Number(d[0].lat),Number(d[0].lon));}catch{T("Não foi possível localizar a cidade.");B(false);}}
- function gps(){if(!navigator.geolocation){T("Informe uma cidade.");return;}B(true);navigator.geolocation.getCurrentPosition(p=>consultar(p.coords.latitude,p.coords.longitude),()=>{T("Localização indisponível. Informe sua cidade.");B(false);},{timeout:10000});}
- const query=encodeURIComponent(termo+" "+(cidade||"Brasil"));
- return <section className="pilha" style={{marginBottom:"2rem"}}><h2>Explore todo o Brasil</h2>{fontes[tipo]?.length>0&&<><h3>Seleção de referências públicas</h3><ul className="linhas">{filtrados.map(([nome,regiao,url])=><li key={nome}><a href={url} target="_blank" rel="noopener noreferrer"><h3>{nome}</h3><p>{regiao} · Consulte a fonte para detalhes e disponibilidade</p></a></li>)}</ul>{!filtrados.length&&<p role="status">Nenhuma referência cadastrada para esta busca. Consulte as fontes externas abaixo.</p>}</>}<form onSubmit={e=>{e.preventDefault();F(cidade);if(tipo==="oficina"||tipo==="trilha"){if(cidade.trim())void buscar();}}}><label className="campo">Cidade e estado<input value={cidade} onChange={e=>S(e.target.value)} placeholder="Ex.: Curitiba, PR"/></label><div className="acoes"><button type="submit" className="botao sinal" disabled={busy}>Buscar</button><button type="button" className="botao claro" onClick={()=>{S("");F("");I([]);T("");}}>Limpar</button></div></form>{(tipo==="oficina"||tipo==="trilha")&&<><label className="campo">Raio<select value={raio} onChange={e=>R(e.target.value)}><option value="10">10 km</option><option value="30">30 km</option><option value="50">50 km</option></select></label><div className="acoes"><button className="botao sinal" disabled={busy||!cidade.trim()} onClick={()=>{F(cidade);void buscar();}}>Buscar na região</button><button className="botao claro" disabled={busy} onClick={gps}>Usar minha localização</button></div><p role="status">{status}</p><ul className="linhas">{items.map(i=><li key={i.type+i.id}><a href={"https://www.openstreetmap.org/"+i.type+"/"+i.id} target="_blank" rel="noopener noreferrer"><div><h3>{i.tags?.name}</h3><p>{i.tags?.["addr:street"]||""} {i.tags?.["addr:housenumber"]||""} {i.tags?.["addr:city"]||""}</p><small>Fonte pública · não verificado pela PedalNexo</small></div></a></li>)}</ul><small>Dados © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors (ODbL)</a>. Localização enviada à fonte de busca somente ao solicitar pesquisa. Confirme acesso e funcionamento.</small></>}<div className="acoes"><a className="botao claro" href={"https://www.google.com/maps/search/?api=1&query="+query} target="_blank" rel="noopener noreferrer">Buscar no Google Maps</a>{(tipo==="grupo"||tipo==="trilha")&&<a className="botao claro" href={tipo==="grupo"?"https://www.strava.com/clubs/search":"https://www.strava.com/maps"} target="_blank" rel="noopener noreferrer">Explorar no Strava</a>}{tipo==="evento"&&<a className="botao claro" href="https://www.cbc.esp.br/" target="_blank" rel="noopener noreferrer">Calendário da CBC</a>}<a className="botao claro" href={"https://www.google.com/search?q="+query} target="_blank" rel="noopener noreferrer">Encontrar fontes públicas</a></div></section>;
+import { useState } from "react";
+import { Perto } from "@/components/Perto";
+import { Diretorio, NOMES } from "@/components/Diretorio";
+import { ReferenciasRegionais } from "@/components/ReferenciasRegionais";
+import { corresponde } from "@/lib/regiao";
+import type { Local, TipoLocal } from "@/lib/tipos";
+
+const termos = {
+  oficina: "bicicletarias e oficinas de bicicleta",
+  trilha: "trilhas de ciclismo",
+  grupo: "grupos de ciclismo",
+  evento: "eventos de ciclismo"
+};
+
+export function BuscaPublica({ tipo, itens }: { tipo: TipoLocal; itens: Local[] | null }) {
+  const [cidade, filtrar] = useState("");
+  const locais = cidade && itens ? itens.filter(i => corresponde(i, cidade)) : itens;
+  return <section className="pilha">
+    <h2>Explore todo o Brasil</h2>
+    <Perto tipo={tipo} busca={termos[tipo]} onFiltro={filtrar} />
+    {tipo !== "oficina" && <ReferenciasRegionais tipo={tipo} cidade={cidade} />}
+    <h2>Diretório de {NOMES[tipo].varios}{cidade && " · " + cidade}</h2>
+    {tipo === "trilha" && <p>As condições podem mudar. Confirme o acesso e as condições da rota antes de sair.</p>}
+    {cidade && locais?.length === 0
+      ? <p role="status">Ainda não há cadastros próprios para {cidade}. Limpe a busca para consultar todo o Brasil.</p>
+      : <Diretorio key={cidade} tipo={tipo} itens={locais} />}
+  </section>;
 }

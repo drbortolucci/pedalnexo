@@ -2,13 +2,30 @@
   "name": "pedalnexo",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22" },
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --experimental-strip-types --test tests/*.test.ts" },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "e2e": "playwright test",
+    "test:crm": "node supabase/tests/crm-local.mjs"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",
     "next": "^16.0.7",
     "react": "^19.2.1",
     "react-dom": "^19.2.1"
   },
-  "devDependencies": { "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "typescript": "^5.9.0" }
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "0.6.3",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
 }

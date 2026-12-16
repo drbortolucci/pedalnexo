@@ -105,3 +105,17 @@ input[type=range] { width: 100%; accent-color: var(--ciclofaixa); height: 32px; 
 .portal-links a { display:block; padding:1.2rem; background:white; border:1px solid var(--linha); border-radius:8px; text-decoration:none; }
 .portal-links a:hover { border-color:var(--placa); } .portal-links p { margin-top:.35rem; }
 @media(max-width:760px){ .portal-grid { grid-template-columns:1fr; } }
+
+.atalhos { display: flex; flex-wrap: wrap; gap: .65rem; }
+.atalhos a { display: flex; align-items: center; min-height: 44px; border: 1px solid #ffffffa3; padding: .55rem .95rem; border-radius: 6px; font-weight: 700; text-decoration: none; }
+.atalhos a:hover, .atalhos a:focus-visible { background: white; color: var(--placa); }
+.resultado .larg.nota, .resultado .larg.alerta-perfil { display: block; padding-bottom: 2rem; }
+.topo details nav { max-height: calc(100dvh - 68px); overflow-y: auto; }
+@media(max-width: 480px) {
+  .atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atalhos a { font-size: .95rem; padding: .55rem; justify-content: center; text-align: center; }
+  .topo details nav a { white-space: normal; overflow-wrap: anywhere; }
+  .resultado dd { font-size: clamp(1.45rem, 7vw, 1.8rem); }
+}
+@media(prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.topo { --verde-logo: #38800b; }

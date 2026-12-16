@@ -46,3 +46,10 @@ Adaptador do Mercado Livre (preço e disponibilidade) assim que houver credencia
 - `npm test`: 29 testes, aprovados.
 - Banco: permissões de visitante, usuário e fundador, limite de envios, consentimento, oferta vencida e emergência, aprovados em transação desfeita.
 - Interface: planejador, garagem, GPX, formulário, conta e todas as abas do painel, com dados simulados.
+
+## Candidato integrado de 16/12/2026
+
+- Base f313cff. Instalar com npm ci. Rodar npm test, npm run test:crm, npx tsc --noEmit, npm run build, npx playwright install --with-deps chromium firefox webkit e npm run e2e. Testes de rede regional simulam respostas locais, inclusive falha e troca rápida. Conferir também a prévia com o diretório real.
+- A revisão de referências está em lib/agenda-publica.ts e lib/referencias.ts. Revalidar datas, distâncias e clubes na fonte antes de cada atualização. A sede não indica largada. As referências não são parceiros. Continuam pendentes a sincronização autorizada com o banco e a atualização automática a partir da fonte.
+- CRM em docs/CRM.md. Validar em projeto de homologação antes de aplicar o SQL. Confirmar SMTP, DKIM, SPF, MX e DMARC e testar cadastro e recuperação com dois usuários de teste. Manter links comerciais desligados até concluir os itens do fundador.
+- Sem aprovação para lançamento comercial enquanto houver dependências abertas. Para voltar, reimplantar a versão anterior na Vercel ou reverter o merge via PR. A migração é independente do deploy. Não apagar histórico nem dados reais.

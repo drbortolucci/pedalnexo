@@ -10,8 +10,8 @@ export function Elo({ t = 34, cor = "#b5302b", cor2 = "currentColor" }: { t?: nu
 
 /** Marca tipográfica responsiva, sem dependência de imagem externa. */
 export function Logo() {
-  return <span aria-label="PedalNexo — Tudo que move o ciclista." style={{display:"inline-flex",flexDirection:"column",alignItems:"flex-start",lineHeight:1,whiteSpace:"nowrap",fontFamily:"Arial,sans-serif",flexShrink:0}}>
-    <span aria-hidden="true" style={{fontSize:"clamp(25px,3vw,36px)",fontWeight:900,fontStyle:"italic",letterSpacing:"-1.7px",color:"currentColor"}}>pedal<span style={{color:"#65bd12"}}>nexo</span></span>
-    <span aria-hidden="true" style={{fontSize:"8px",fontWeight:700,letterSpacing:".65px",marginTop:"5px"}}>TUDO QUE MOVE O CICLISTA.</span>
+  return <span style={{display:"inline-flex",flexDirection:"column",alignItems:"flex-start",lineHeight:1,whiteSpace:"nowrap",fontFamily:"Arial,sans-serif",flexShrink:0}}>
+    <span style={{fontSize:"clamp(25px,3vw,36px)",fontWeight:900,fontStyle:"italic",letterSpacing:"-1.7px",color:"currentColor"}}>pedal<span style={{color:"var(--verde-logo, #65bd12)"}}>nexo</span></span>
+    <span style={{fontSize:"8px",fontWeight:700,letterSpacing:".65px",marginTop:"5px"}}>TUDO QUE MOVE O CICLISTA.</span>
   </span>;
 }

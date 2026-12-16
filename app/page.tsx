@@ -24,11 +24,17 @@ export default async function Home() {
   const vitrine = variar(loja ?? [], 8), cats = [...new Set((loja ?? []).map((p) => p.categoria))];
   return <>
     <section className="portal-hero"><div className="larg portal-grid">
-      <div className="pilha"><p className="portal-kicker">PEDALNEXO • O UNIVERSO DO CICLISMO</p><h1>Sua próxima aventura começa aqui.</h1><p>Encontre sua próxima bicicleta, anuncie a sua e descubra tudo o que precisa para pedalar.</p></div>
-      <div className="portal-card pilha"><h2>Qual é sua próxima bike?</h2><p className="suave">Encontre opções de acordo com seu perfil, altura e orçamento.</p><Link className="botao sinal" href="/achar-bike">Encontrar minha bike</Link><div className="acoes"><Link className="botao claro" href="/usadas">Ver bikes usadas</Link><Link className="botao claro" href="/usadas/anunciar">Anunciar minha bike</Link></div></div>
+      <div className="pilha"><p className="portal-kicker">PEDALNEXO • TUDO QUE MOVE O CICLISTA</p><h1>O que você quer fazer hoje?</h1><p>Encontre uma oficina, planeje uma rota ou escolha sua próxima bicicleta.</p>
+        <nav className="atalhos" aria-label="Atalhos do ciclista">
+          <Link href="/oficinas">Encontrar oficina</Link>
+          <Link href="/trilhas">Explorar trilhas</Link>
+          <Link href="/calculadoras">Planejar pedal</Link>
+          <Link href="/garagem">Minha garagem</Link>
+        </nav></div>
+      <div className="portal-card pilha"><h2>Procurando uma bike?</h2><p className="suave">Confira o tamanho do quadro e o que avaliar de acordo com a modalidade e o orçamento.</p><Link className="botao sinal" href="/achar-bike">Descobrir meu tamanho</Link><div className="acoes"><Link className="botao claro" href="/usadas">Ver bikes usadas</Link><Link className="botao claro" href="/usadas/anunciar">Anunciar minha bike</Link></div></div>
     </div></section>
     <section className="secao"><div className="larg"><h2>Explore o universo do pedal</h2><nav className="portal-links" aria-label="Serviços de ciclismo">{[
-      ["/loja","Shopping","Equipamentos e acessórios"],["/oficinas","Oficinas","Encontre assistência"],["/trilhas","Trilhas","Descubra novos caminhos"],["/grupos","Grupos","Pedale em companhia"],["/eventos","Eventos","Provas e passeios"],["/garagem","Garagem","Cuide da sua bike"],["/protecao","Proteção","Conheça opções de seguro"],["/furtos","Bikes furtadas","Consulte o número de série"],["/parceiros","Rede PedalNexo","Seja um parceiro comercial"],["/revista","Revista","Aprenda mais sobre ciclismo"]
+      ["/loja",vitrine.length ? "Shopping" : "Guia de compras",vitrine.length ? "Equipamentos e acessórios" : "Como escolher sua bike"],["/oficinas","Oficinas","Encontre assistência"],["/trilhas","Trilhas","Descubra novos caminhos"],["/grupos","Grupos","Pedale em companhia"],["/eventos","Eventos","Provas e passeios"],["/garagem","Garagem","Cuide da sua bike"],["/protecao","Proteção","Conheça opções de seguro"],["/furtos","Bikes furtadas","Consulte o número de série"],["/parceiros","Rede PedalNexo","Seja um parceiro comercial"],["/revista","Revista","Aprenda mais sobre ciclismo"]
     ].map(([href,nome,descricao])=><Link key={href} href={href}><h3>{nome}</h3><p className="suave pequeno">{descricao}</p></Link>)}</nav></div></section>
     {!!vitrine.length && <section className="secao"><div className="larg">
       <div className="acoes" style={{ justifyContent: "space-between" }}><h2>Mais vendidos para pedalar</h2><Link className="botao" href="/loja">Ver todos os {loja!.length}</Link></div>
@@ -45,7 +51,7 @@ export default async function Home() {
     </div></section>
     <section className="secao"><div className="larg dois">
       <div><h2>Da revista</h2><ul className="linhas">{ARTIGOS.slice(0, 4).map((a) => <li key={a.slug}><Link href={`/revista/${a.slug}`}><div><h3>{a.titulo}</h3><p className="suave">{a.resumo}</p></div></Link></li>)}</ul></div>
-      <div><h2>Perto de você</h2><ul className="linhas"><li><Link href="/achar-bike"><div><h3>Achar minha bike</h3><p className="suave pequeno">Diga o tipo e o orçamento. Veja tamanho, ofertas e lojas próximas.</p></div></Link></li><li><Link href="/usadas"><div><h3>Bikes usadas</h3><p className="suave pequeno">Compre direto do dono ou anuncie a sua de graça.</p></div></Link></li><li><Link href="/furtos"><div><h3>Bikes furtadas</h3><p className="suave pequeno">Registre um furto ou consulte o número de série antes de comprar.</p></div></Link></li><li><Link href="/comunidade"><div><h3>Comunidade</h3><p className="suave pequeno">Poste a foto do rolê e tire dúvidas com outros ciclistas.</p></div></Link></li>{PERTO.map(([t, h, nome, txt], i) => <li key={t}><Link href={h}><div><h3>{nome}</h3><p className="suave pequeno">{txt}</p></div>{!!qtd[i]?.length && <strong>{qtd[i]!.length}</strong>}</Link></li>)}</ul></div>
+      <div><h2>Serviços e comunidade</h2><ul className="linhas"><li><Link href="/achar-bike"><div><h3>Achar minha bike</h3><p className="suave pequeno">Diga o tipo e o orçamento. Consulte o tamanho e veja onde testar.</p></div></Link></li><li><Link href="/usadas"><div><h3>Bikes usadas</h3><p className="suave pequeno">Compre direto do dono ou anuncie a sua de graça.</p></div></Link></li><li><Link href="/furtos"><div><h3>Bikes furtadas</h3><p className="suave pequeno">Registre um furto ou consulte o número de série antes de comprar.</p></div></Link></li><li><Link href="/comunidade"><div><h3>Comunidade</h3><p className="suave pequeno">Poste a foto do rolê e tire dúvidas com outros ciclistas.</p></div></Link></li>{PERTO.map(([t, h, nome, txt], i) => <li key={t}><Link href={h}><div><h3>{nome}</h3><p className="suave pequeno">{txt}</p></div>{!!qtd[i]?.length && <strong>{qtd[i]!.length}</strong>}</Link></li>)}</ul></div>
     </div></section>
   </>;
 }

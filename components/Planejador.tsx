@@ -39,13 +39,17 @@ export function Planejador({ titulo, texto }: { titulo: ReactNode; texto: ReactN
         <path d={area} fill="#b5302b" />
         <path d={centro} fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="34 26" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="resultado"><dl className="larg" aria-live="polite">
+      <div className="resultado" aria-live="polite">
+        {subida / km > 100 ? <div className="larg alerta-perfil" role="status">
+          <strong>Confira a distância e a subida</strong>
+          <p>São {num(subida / km)} m de subida por quilômetro. Este perfil está fora da faixa do planejador. Use a soma das subidas em metros, sem incluir a altitude de partida.</p>
+        </div> : <><dl className="larg">
         <div><dt>Tempo pedalando</dt><dd>{duracao(r.horas)}</dd></div>
         <div><dt>Água</dt><dd>{num(r.agua, 1)} L</dd></div>
         <div><dt>Carboidrato</dt><dd>{r.carbo ? `${num(r.carbo)} g` : "Dispensa"}</dd></div>
         <div><dt>Subida por km</dt><dd>{num(subida / km)} m</dd></div>
-        <p className="nota">Estimativa para ritmo moderado. Terreno, vento e preparo mudam a conta, e quem tem condição de saúde deve seguir a orientação do seu médico ou nutricionista.</p>
-      </dl></div>
+        </dl><p className="larg nota">Estimativa para ritmo moderado. Terreno, vento e preparo mudam a conta, e quem tem condição de saúde deve seguir a orientação do seu médico ou nutricionista.</p>
+      </>}</div>
     </section>
   );
 }

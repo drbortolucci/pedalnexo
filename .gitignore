@@ -6,3 +6,6 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel
 .local
+
+/test-results/
+/playwright-report/
