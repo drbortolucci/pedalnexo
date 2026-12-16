@@ -3,11 +3,16 @@
 Atualizado em 15/12/2026.
 
 ## Depende do fundador
-1. **DNS no Registro.br:** o domínio já foi adicionado na Vercel (endereço principal com `www`). Faltam os dois registros abaixo. Até lá só `pedalnexo.vercel.app` funciona.
+1. ~~DNS no Registro.br~~ Feito: www.pedalnexo.com.br abre o site (conferido em 16/12/2026).
 2. **Endereço do site no Supabase** (Authentication > URL Configuration): Site URL `https://www.pedalnexo.com.br` e redirect `https://www.pedalnexo.com.br/entrar`. Sem isso o link do e-mail de confirmação aponta para o lugar errado.
 3. **Criar a conta do fundador** em `/entrar` com o e-mail autorizado e abrir `/controle`.
 4. **Chaves da Shopee:** afiliado aprovado em https://affiliate.shopee.com.br, menu Open API. Colar em Supabase > Edge Functions > Secrets como `SHOPEE_APP_ID` e `SHOPEE_SECRET`. A loja enche sozinha na rodada seguinte.
-   **Mercado Livre:** conta de afiliado criada em 16/12/2026. Falta confirmar `www.pedalnexo.com.br` como canal de divulgação e gerar os links (não há API: links e preços são manuais, e o preço vence em 7 dias).
+   **Mercado Livre:** conta criada em 16/12/2026, site cadastrado como canal, etiqueta `pedalnexo` criada. Termos (https://www.mercadolivre.com.br/ajuda/30228, lidos em 16/12/2026):
+   - 4.4(c): proibido coletar dados do site por meio automatizado. Nome, preço e link entram à mão pelo fundador. Não usar agente nem script para isso.
+   - 1.8: link como foi gerado, com o Mercado Livre identificado no botão.
+   - 1.5: não promover usado nem seminovo. Perguntar ao suporte se a área `/usadas` do site é problema antes de publicar o primeiro link.
+   - 2.2: sem licença geral para usar imagens deles. Publicar sem foto do anúncio até haver autorização.
+   - 5.4: só informação que está no anúncio. Compra precisa ocorrer em 24 horas.
 5. **Serviço de e-mail (SMTP) com o domínio verificado.** Trava a comunidade e as usadas: sem isso só o fundador consegue confirmar conta. NÃO desligar a confirmação de e-mail no Supabase para contornar: o painel reconhece o fundador pelo e-mail confirmado, e qualquer pessoa poderia se cadastrar com o e-mail dele.
 6. **Razão social ou nome do responsável** na política de privacidade, exigência da LGPD.
 7. Pesquisa de marca no INPI.
