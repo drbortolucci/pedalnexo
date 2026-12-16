@@ -1,0 +1,8 @@
+"use client";
+import { useState } from "react";
+export function ExplorarTrilhas(){
+ const [cidade,setCidade]=useState(""),[pos,setPos]=useState<[number,number]|null>(null),[msg,setMsg]=useState("");
+ function localizar(){if(!navigator.geolocation){setMsg("Informe sua cidade.");return;}setMsg("Localizando…");navigator.geolocation.getCurrentPosition(g=>{setPos([+g.coords.latitude.toFixed(2),+g.coords.longitude.toFixed(2)]);setMsg("");},()=>setMsg("Localização indisponível. Informe sua cidade."),{timeout:10000});}
+ const q="trilhas de mountain bike "+(cidade.trim()|| (pos?pos.join(","):""));
+ return <section className="pilha"><h2>Descubra trilhas perto de você</h2><div className="acoes"><button className="botao sinal" onClick={localizar}>Usar minha localização</button><input aria-label="Cidade ou região" placeholder="Cidade ou região" value={cidade} onChange={e=>setCidade(e.target.value)}/></div>{msg&&<p role="status">{msg}</p>}<div className="acoes"><a className="botao" target="_blank" rel="noopener noreferrer" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q)}>Buscar no Google Maps</a><a className="botao" target="_blank" rel="noopener noreferrer" href={"https://earth.google.com/web/search/"+encodeURIComponent(cidade.trim()||(pos?pos.join(","):"Brasil"))}>Explorar no Google Earth</a><a className="botao" target="_blank" rel="noopener noreferrer" href="https://www.strava.com/maps">Explorar no Strava</a></div><p className="suave pequeno">Os mapas externos ajudam a descobrir caminhos. Confirme acesso, condições e segurança antes de pedalar. A conexão de contas Strava ainda não está disponível.</p></section>;
+}
