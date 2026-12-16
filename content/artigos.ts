@@ -1,4 +1,4 @@
-export type Artigo = { slug: string; titulo: string; resumo: string; tema: string; data: string; texto: string };
+export type Artigo = { slug: string; titulo: string; resumo: string; tema: string; data: string; tags?: string[]; texto: string };
 export const ARTIGOS: Artigo[] = [
 { slug: "quando-trocar-a-corrente", titulo: "Quando trocar a corrente da bicicleta", tema: "Manutenção", data: "2026-12-15",
   resumo: "Um medidor simples mostra a hora certa, e trocar cedo poupa o cassete.",
@@ -155,4 +155,122 @@ A necessidade varia muito com o calor e com a pessoa. Muita gente fica entre 400
 Tontura, dor no peito, calafrio no calor ou confusão não são cansaço normal. Pare, procure sombra e peça ajuda pelo 192.
 
 Se você tem alguma condição de saúde, usa medicação contínua ou está parado há muito tempo, converse com seu médico antes de aumentar a distância.` },
+{ slug: "primeiro-pedal-em-grupo", titulo: "Como escolher um grupo para o primeiro pedal", tema: "Iniciantes", data: "2026-12-16",
+  tags: ["grupos", "ritmo", "iniciantes", "preparação"],
+  resumo: "Duas voltas de 30 km podem exigir esforços muito diferentes. Saiba o que perguntar ao organizador antes de confirmar.",
+  texto: `Imagine dois convites para domingo. O primeiro promete 30 km em duas horas, com café e paradas para fotos. O segundo anuncia 30 km em uma hora e meia, sem reagrupamento. Mesmo que os dois usem a palavra “leve”, a experiência muda bastante.
+
+## Faça três perguntas no grupo
+
+- Qual foi o tempo em movimento e o tempo total na última saída por esse trajeto?
+- Há trechos de terra, areia ou subidas longas? Posso ver o percurso?
+- Alguém acompanha o último ciclista ou cada um volta por conta própria?
+
+## Compare com uma volta que você conhece
+
+Se você costuma fazer 20 km em 80 minutos pedalando, sua média em movimento é de 15 km/h. Para manter essa média em 30 km de terreno parecido, seriam duas horas de pedal. Uma pausa de meia hora levaria o passeio a duas horas e meia. Por isso, confira se o horário de volta anunciado inclui as paradas.
+
+## Uma mensagem para copiar
+
+“Estou chegando agora. Costumo fazer 20 km no asfalto em 1h20 de movimento. A turma espera nos cruzamentos? Existe uma opção de retorno mais curto?”
+
+Se a resposta ficar vaga, peça o contato de quem conduziu o último passeio. Antes de sair de casa, confirme o ponto exato e se o horário divulgado é o do encontro ou o da saída.` },
+{ slug: "comprar-mtb-custo-total", titulo: "Quanto custa colocar uma MTB usada para rodar?", tema: "Compra", data: "2026-12-16",
+  tags: ["MTB", "usada", "orçamento", "manutenção"],
+  resumo: "Compare duas ofertas com uma conta que inclui revisão, transporte e peças, mesmo quando o vendedor não tem histórico.",
+  texto: `Você encontrou uma mountain bike por R$ 4.000 e outra por R$ 4.400. A primeira parece mais barata. Antes de negociar, monte duas colunas com os mesmos itens em cada uma.
+
+## Descubra o que já está no preço
+
+Pergunte a data da última revisão e peça a ordem de serviço. “Revisada” pode significar uma regulagem de marchas ou uma lista extensa de peças substituídas. Confirme o que acompanha a bike, inclusive pedais, carregador quando aplicável e acessórios que aparecem nas fotos.
+
+## Faça a conta com valores separados
+
+Considere este exemplo fictício com orçamentos de oficina.
+
+- Bike A — R$ 4.000 pela bike, R$ 450 em peças, R$ 180 de mão de obra e R$ 100 de transporte. Total de R$ 4.730.
+- Bike B — R$ 4.400 pela bike, R$ 120 de mão de obra e retirada local gratuita. Total de R$ 4.520.
+
+Nesse cenário, a segunda deixa R$ 210 a mais no bolso. Os preços são ilustrativos. Peça uma cotação específica para os componentes de cada bicicleta.
+
+## Quando o histórico não existe
+
+Anote “a confirmar” em cada linha sem orçamento. Peça ao vendedor para levar a bicicleta a uma oficina escolhida em conjunto. Combine antes quem paga a avaliação. Se houver uma despesa importante em aberto, deixe a proposta condicionada ao resultado da vistoria.` },
+{ slug: "gpx-antes-de-compartilhar", titulo: "O que conferir antes de compartilhar um GPX", tema: "Tecnologia", data: "2026-12-16",
+  tags: ["GPX", "trilhas", "privacidade", "cicloturismo"],
+  resumo: "Revise início, chegada, horários e desvios para publicar um percurso útil sem divulgar sua rotina.",
+  texto: `Uma trilha que começa na sua garagem pode levar outra pessoa direto à porta da sua casa. Para divulgar um passeio, prepare uma cópia do arquivo e preserve o original em local privado.
+
+## Comece por um ponto público
+
+Escolha uma referência fácil de identificar, como a entrada de uma praça. Em um editor de rotas, corte a ida e a volta entre casa e esse ponto. Revise o meio do trajeto também. Uma parada longa no endereço de um amigo costuma passar despercebida.
+
+## Confira o arquivo que vai sair do seu aparelho
+
+1. Exporte a cópia com outro nome.
+2. Abra a cópia em um visualizador diferente e confira as duas pontas do traçado.
+3. Revise nomes de pontos, notas e horários. Retire informações pessoais que ainda estejam presentes.
+4. Compare distância e subida com a rota original e atualize a descrição do trecho público.
+
+## Dê contexto a quem vai baixar
+
+Informe a data do pedal, o tipo de piso observado e os trechos que exigem confirmação de acesso. Um arquivo registra uma passagem em determinado dia. Ele não garante acesso atual nem autorização para entrar em propriedade particular. Se houver dúvida sobre um trecho, consulte o responsável antes de divulgar.` },
+{ slug: "cicloturismo-roteiro-dois-dias", titulo: "Como dividir uma viagem de bike em dois dias", tema: "Cicloturismo", data: "2026-12-16",
+  tags: ["cicloturismo", "planejamento", "rotas", "gravel"],
+  resumo: "Use o horário da hospedagem e os trechos mais lentos para escolher onde terminar a primeira etapa.",
+  texto: `Metade dos quilômetros nem sempre corresponde à metade do tempo. Em uma viagem de 100 km, um primeiro dia de 40 km com subida e piso solto pode durar mais que os outros 60 km em asfalto.
+
+## Planeje de trás para frente
+
+Imagine que você queira chegar à pousada às 16h. Se o trecho exige quatro horas em movimento, uma hora de paradas e uma hora de margem, sua saída precisa acontecer até as 10h. Ajuste a margem ao itinerário e aos horários locais.
+
+## Compare duas cidades para passar a noite
+
+Monte uma ficha por opção com distância real até a hospedagem, subida acumulada, trechos de terra, horário de entrada, alimentação disponível e local para guardar a bicicleta. Confirme se a pousada recebe a bike e se o café começa antes da saída do segundo dia.
+
+## Experimente antes de reservar
+
+Faça uma volta curta com a bagagem prevista. Anote quanto tempo gastou para arrumar as bolsas e o que precisou retirar durante o trajeto. Transfira os itens mais usados para um compartimento acessível.
+
+Guarde uma versão do roteiro que possa consultar sem internet. Inclua contatos das hospedagens e alternativas de transporte que aceitem a bicicleta, com as condições confirmadas para a data.` },
+{ slug: "ir-de-bike-ao-trabalho", titulo: "De bike ao trabalho sem correr contra o relógio", tema: "Mobilidade urbana", data: "2026-12-16",
+  tags: ["urbana", "iniciantes", "deslocamento", "planejamento"],
+  resumo: "Meça o tempo da porta de casa até a mesa de trabalho e descubra onde o trajeto realmente demora.",
+  texto: `O aplicativo registra 25 minutos de pedal. O relógio marca 45 minutos entre fechar a porta de casa e chegar à mesa. Para planejar uma rotina realista, separe o deslocamento em etapas.
+
+## Cronometre o caminho inteiro
+
+- Antes de sair — descer com a bike, prender a bolsa e abrir o portão.
+- Na rua — tempo total com sinais e espera em travessias.
+- Na chegada — entrar pelo acesso permitido, guardar a bike e trocar de roupa.
+
+Uma saída com 5 minutos de preparação, 25 de deslocamento e 15 de chegada exige 45 minutos. Para estar na mesa às 9h com 10 minutos de folga, comece a se preparar às 8h05.
+
+## Compare itinerários no mesmo horário
+
+Teste uma rota por vez. Anote a qualidade do piso, as conexões entre ciclovias, a facilidade nas travessias e o movimento na volta. Uma diferença de cinco minutos pode compensar se a segunda opção for mais previsível e confortável.
+
+## Resolva a chegada com antecedência
+
+Pergunte à administração onde fica o bicicletário, se é preciso cadastro, quais são os horários de acesso e se há armário. Faça um primeiro teste em um dia com agenda flexível.` },
+{ slug: "pedido-orcamento-oficina", titulo: "Como pedir um orçamento de oficina que dê para comparar", tema: "Manutenção", data: "2026-12-16",
+  tags: ["oficina", "revisão", "orçamento", "garagem"],
+  resumo: "Aprenda a descrever o problema, comparar propostas e combinar como autorizar despesas extras.",
+  texto: `Uma oficina cobra R$ 180 por uma revisão. Outra cobra R$ 260. Antes de escolher, peça a lista de serviços incluídos em cada proposta. Um orçamento pode incluir a mão de obra de substituição de peças enquanto o outro prevê só ajustes.
+
+## Descreva o sintoma sem fechar diagnóstico
+
+“Ouço um estalo ao pedalar em pé na subida. Começou depois de uma viagem e acontece também com a bike sem bagagem.” Esse relato dá mais contexto à oficina que pedir a troca de uma peça por suspeita.
+
+## Peça cinco informações por escrito
+
+1. Quais serviços estão incluídos no valor inicial?
+2. A avaliação é cobrada se eu decidir não fazer o serviço?
+3. Quais peças serão usadas, com marca, modelo e quantidade?
+4. Quanto custam as peças e a mão de obra separadamente?
+5. Qual é a previsão de entrega e como funciona a garantia do serviço?
+
+## Combine uma regra para imprevistos
+
+Peça que qualquer gasto adicional seja informado com o motivo, o valor e o novo prazo antes de autorizar. Na retirada, confira a ordem de serviço e registre na garagem a data, a quilometragem e o que foi feito. Na próxima revisão você terá uma referência concreta.` },
 ];

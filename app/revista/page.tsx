@@ -1,9 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Cabeca } from "@/components/Cabeca";
 import { ARTIGOS } from "@/content/artigos";
-export const metadata: Metadata = { title: "Revista", description: "Guias práticos de manutenção, compra e preparação para ciclistas.", alternates: { canonical: "/revista" } };
+import { BuscaRevista } from "./BuscaRevista";
+
+const description = "Guias práticos de compra, manutenção, tecnologia e planejamento para quem pedala na cidade, na estrada e em trilhas.";
+export const metadata: Metadata = {
+  title: "Revista de ciclismo", description, alternates: { canonical: "/revista" },
+  openGraph: { type: "website", siteName: "PedalNexo", locale: "pt_BR", title: "Revista de ciclismo", description, url: "/revista" },
+};
+
 export default function Revista() {
-  return <><Cabeca t="Revista">Guias curtos para resolver uma dúvida de cada vez.</Cabeca>
-    <div className="larg secao"><ul className="linhas" style={{ marginTop: 0 }}>{ARTIGOS.map((a) => <li key={a.slug}><Link href={`/revista/${a.slug}`}><div><h3>{a.titulo}</h3><p className="suave">{a.resumo}</p></div><span className="suave">{a.tema}</span></Link></li>)}</ul></div></>;
+  const guias = ARTIGOS.map(({ slug, titulo, resumo, tema, data, tags }) => ({ slug, titulo, resumo, tema, data, tags }))
+    .sort((a, b) => b.data.localeCompare(a.data));
+  return <>
+    <Cabeca t="Revista">Guias curtos para resolver uma dúvida de cada vez.</Cabeca>
+    <div className="larg secao"><BuscaRevista guias={guias} /></div>
+  </>;
 }
