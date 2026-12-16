@@ -7,7 +7,7 @@ Atualizado em 15/12/2026.
 2. **Endereço do site no Supabase** (Authentication > URL Configuration): Site URL `https://www.pedalnexo.com.br` e redirect `https://www.pedalnexo.com.br/entrar`. Sem isso o link do e-mail de confirmação aponta para o lugar errado.
 3. **Criar a conta do fundador** em `/entrar` com o e-mail autorizado e abrir `/controle`.
 4. **Chaves da Shopee:** afiliado aprovado em https://affiliate.shopee.com.br, menu Open API. Colar em Supabase > Edge Functions > Secrets como `SHOPEE_APP_ID` e `SHOPEE_SECRET`. A loja enche sozinha na rodada seguinte.
-   **Programa de afiliados do Mercado Livre:** https://www.mercadolivre.com.br/l/afiliados-home. Sem isso não há comissão.
+   **Mercado Livre:** conta de afiliado criada em 16/12/2026. Falta confirmar `www.pedalnexo.com.br` como canal de divulgação e gerar os links (não há API: links e preços são manuais, e o preço vence em 7 dias).
 5. **Serviço de e-mail (SMTP) com o domínio verificado.** Trava a comunidade e as usadas: sem isso só o fundador consegue confirmar conta. NÃO desligar a confirmação de e-mail no Supabase para contornar: o painel reconhece o fundador pelo e-mail confirmado, e qualquer pessoa poderia se cadastrar com o e-mail dele.
 6. **Razão social ou nome do responsável** na política de privacidade, exigência da LGPD.
 7. Pesquisa de marca no INPI.

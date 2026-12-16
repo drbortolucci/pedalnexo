@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { dataBR, num, real } from "@/lib/calculos";
-import { CATEGORIAS, LOJAS } from "@/lib/config";
+import { CATEGORIAS, EMPRESA, LOJAS, SB_KEY, SB_URL } from "@/lib/config";
 import type { Produto } from "@/lib/tipos";
+/** O Mercado Livre não aceita link escondido atrás de outro endereço: o botão leva direto e o clique é contado à parte. */
+const contar = (slug: string) => { fetch(`${SB_URL}/rest/v1/rpc/abrir_oferta`, { method: "POST", keepalive: true, headers: { apikey: SB_KEY, "content-type": "application/json" }, body: JSON.stringify({ p_slug: slug, p_empresa: EMPRESA }) }).catch(() => {}); };
 export function CartaoProduto({ p, queda }: { p: Produto; queda?: { de: number; pct: number } }) {
+  const direto = p.loja === "mercado_livre", clique = direto ? () => contar(p.slug) : undefined;
   return (
     <article className="produto">
       {p.imagem_url && <img src={p.imagem_url} alt={p.nome} loading="lazy" referrerPolicy="no-referrer" />}
@@ -13,7 +16,8 @@ export function CartaoProduto({ p, queda }: { p: Produto; queda?: { de: number; 
       <p className="preco">{real(p.preco)}</p>
       {queda && <p className="pequeno"><strong>{num(queda.pct)}% abaixo</strong> do maior preço que registramos em 30 dias ({real(queda.de)}).</p>}
       <p className="pequeno suave">Preço conferido em {dataBR(p.preco_verificado_em)}. Pode mudar na loja.</p>
-      <a className="botao sinal" href={`/ir/${p.slug}`} target="_blank" rel="sponsored nofollow noopener">Ver {LOJAS[p.loja]}</a>
+      <p className="pequeno suave">Publicidade: link de afiliado</p>
+      <a className="botao sinal" href={direto ? p.link_afiliado : `/ir/${p.slug}`} onClick={clique} onAuxClick={clique} target="_blank" rel="sponsored nofollow noopener">Ver {LOJAS[p.loja]}</a>
     </article>
   );
 }
