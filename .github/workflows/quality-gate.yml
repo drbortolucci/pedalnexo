@@ -1,0 +1,27 @@
+name: Quality Gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Smoke test local
+        run: |
+          npm run start -- --port 3000 > /tmp/pedalnexo.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/ > /dev/null && break; sleep 2; done
+          for route in / /oficinas /trilhas /grupos /eventos /parceiros; do
+            echo "Testing $route"
+            curl --max-time 60 -fsS "http://localhost:3000$route" > /dev/null || { cat /tmp/pedalnexo.log; exit 1; }
+          done
