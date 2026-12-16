@@ -23,12 +23,19 @@ export default async function Home() {
   const [loja, ...qtd] = await Promise.all([produtos(), ...PERTO.map(([t]) => locais(t))]);
   const vitrine = variar(loja ?? [], 8), cats = [...new Set((loja ?? []).map((p) => p.categoria))];
   return <>
-    <Planejador titulo={<h1>Quanto de água, comida e tempo pede o seu próximo pedal?</h1>} texto={<p>Ajuste a rota e o calor do dia. A faixa abaixo sobe junto com o seu percurso.</p>} />
+    <section className="portal-hero"><div className="larg portal-grid">
+      <div className="pilha"><p className="portal-kicker">PEDALNEXO • O UNIVERSO DO CICLISMO</p><h1>Sua próxima aventura começa aqui.</h1><p>Encontre sua próxima bicicleta, anuncie a sua e descubra tudo o que precisa para pedalar.</p></div>
+      <div className="portal-card pilha"><h2>Qual é sua próxima bike?</h2><p className="suave">Encontre opções de acordo com seu perfil, altura e orçamento.</p><Link className="botao sinal" href="/achar-bike">Encontrar minha bike</Link><div className="acoes"><Link className="botao claro" href="/usadas">Ver bikes usadas</Link><Link className="botao claro" href="/usadas/anunciar">Anunciar minha bike</Link></div></div>
+    </div></section>
+    <section className="secao"><div className="larg"><h2>Explore o universo do pedal</h2><nav className="portal-links" aria-label="Serviços de ciclismo">{[
+      ["/loja","Shopping","Equipamentos e acessórios"],["/oficinas","Oficinas","Encontre assistência"],["/trilhas","Trilhas","Descubra novos caminhos"],["/grupos","Grupos","Pedale em companhia"],["/eventos","Eventos","Provas e passeios"],["/garagem","Garagem","Cuide da sua bike"],["/protecao","Proteção","Conheça opções de seguro"],["/furtos","Bikes furtadas","Consulte o número de série"],["/comunidade","Comunidade","Compartilhe experiências"],["/revista","Revista","Aprenda mais sobre ciclismo"]
+    ].map(([href,nome,descricao])=><Link key={href} href={href}><h3>{nome}</h3><p className="suave pequeno">{descricao}</p></Link>)}</nav></div></section>
     {!!vitrine.length && <section className="secao"><div className="larg">
       <div className="acoes" style={{ justifyContent: "space-between" }}><h2>Mais vendidos para pedalar</h2><Link className="botao" href="/loja">Ver todos os {loja!.length}</Link></div>
       <ul className="etiquetas">{cats.map((c) => <li key={c}><Link href={`/loja?categoria=${c}`}>{CATEGORIAS[c] ?? c}</Link></li>)}</ul>
       <div className="produtos">{vitrine.map((p) => <CartaoProduto key={p.id} p={p} />)}</div>
     </div></section>}
+    <Planejador titulo={<h2>Quanto de água, comida e tempo pede o seu próximo pedal?</h2>} texto={<p>Ajuste a rota e o calor do dia. A faixa abaixo sobe junto com o seu percurso.</p>} />
     <section className="estrada secao"><div className="larg">
       <h2>Sua bike avisa a hora de cada cuidado</h2>
       <p className="suave" style={{ marginTop: ".75rem" }}>Cadastre a bicicleta na garagem, atualize a quilometragem e veja o que está vencendo. Estes são os intervalos de partida:</p>
