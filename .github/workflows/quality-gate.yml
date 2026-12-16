@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - run: npm test
       - run: npx tsc --noEmit
       - run: npm run build
@@ -24,4 +24,10 @@ jobs:
           for route in / /oficinas /trilhas /grupos /eventos /parceiros; do
             echo "Testing $route"
             curl --max-time 60 -fsS "http://localhost:3000$route" > /dev/null || { cat /tmp/pedalnexo.log; exit 1; }
+          done
+
+      - name: Smoke test produção
+        run: |
+          for route in / /oficinas /trilhas /grupos /eventos /parceiros; do
+            curl --retry 2 --max-time 45 -fsSL "https://www.pedalnexo.com.br$route" > /dev/null || exit 1
           done
