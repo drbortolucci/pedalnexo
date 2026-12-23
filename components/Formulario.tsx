@@ -21,12 +21,14 @@ export const FORMULARIOS: Record<string, { campos: Campo[]; botao: string; pront
 };
 
 export function Formulario({ tipo, extra }: { tipo: keyof typeof FORMULARIOS & string; extra?: Record<string, unknown> }) {
-  const f = FORMULARIOS[tipo];
+  const founders = tipo === "parceiro" && extra?.evento === "PedalNexo Founders 2027";
+  const f = founders ? { botao: "Confirmar minha inscrição gratuita", pronto: "Inscrição recebida! Reserve 20/01/2027 às 19h30. O link de acesso será enviado ao e-mail informado antes do evento.", campos: [{n:"nome",r:"Empresa",ob:true}, {n:"responsavel",r:"Nome do responsável",ob:true}, email, {n:"telefone",r:"WhatsApp",t:"tel",ob:true}, ...lugar] as Campo[] } : FORMULARIOS[tipo];
   const [estado, setEstado] = useState<"" | "enviando" | "pronto" | "erro">(""), [erro, setErro] = useState("");
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    if (d.apelido) { setEstado("pronto"); return; } // campo invisível: só robô preenche
+    if (d.apelido) { setEstado("pronto"); return; }
+    if (founders && Date.now() >= Date.parse("2027-01-20T19:30:00-03:00")) { setErro("As inscrições foram encerradas."); setEstado("erro"); return; } // campo invisível: só robô preenche
     const aceite = d.aceite === "on"; delete d.aceite; delete d.apelido;
     const dados = { ...Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), ...extra };
     setEstado("enviando");
