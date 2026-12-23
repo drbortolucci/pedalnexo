@@ -24,6 +24,7 @@ export function Topo({ temLoja = false }: { temLoja?: boolean }) {
       <div className="larg">
         <Link className="marca" href="/" aria-label={`${MARCA.nome}, página inicial`}><Logo /></Link>
         <nav className="larga" aria-label="Principal">{links}</nav>
+        <Link className="botao claro" href="/entrar" aria-current={rota === "/entrar" ? "page" : undefined}>Minha conta / Entrar</Link>
         <details ref={menu}><summary>Menu</summary><nav aria-label="Principal">{links}</nav></details>
       </div>
     </header>
