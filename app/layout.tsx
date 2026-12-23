@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Marca";
 import { Topo } from "@/components/Topo";
+import { PreLancamento } from "@/components/PreLancamento";
 import { MARCA, SITE } from "@/lib/config";
 import { produtos } from "@/lib/dados";
 import "./globals.css";
@@ -21,6 +22,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={fonte.variable}><body>
       <Topo temLoja={temLoja} />
+      <PreLancamento />
       <main id="conteudo">{children}</main>
       <footer className="rodape"><div className="larg">
         <div className="pilha"><p className="marca"><Logo /></p><p className="pequeno">Links para lojas são de afiliado: podemos receber comissão pela compra, sem custo para você. Comissão não muda a posição de nenhum produto ou oficina.</p></div>
