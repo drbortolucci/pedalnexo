@@ -24,7 +24,7 @@ export default async function Home() {
   const vitrine = variar(loja ?? [], 8), cats = [...new Set((loja ?? []).map((p) => p.categoria))];
   return <>
     <section className="portal-hero"><div className="larg portal-grid">
-      <div className="pilha"><p className="portal-kicker">PEDALNEXO • O UNIVERSO DO CICLISMO</p><h1>Sua próxima aventura começa aqui.</h1><p>Encontre sua próxima bicicleta, anuncie a sua e descubra tudo o que precisa para pedalar.</p></div>
+      <div className="pilha"><p className="portal-kicker">PEDALNEXO • O UNIVERSO DO CICLISMO</p><h1>Tudo o que move você sobre duas rodas.</h1><p>Encontre sua próxima bike, descubra trilhas e oficinas, cuide da sua bicicleta e explore o universo do ciclismo em um só lugar.</p></div>
       <div className="portal-card pilha"><h2>Qual é sua próxima bike?</h2><p className="suave">Encontre opções de acordo com seu perfil, altura e orçamento.</p><Link className="botao sinal" href="/achar-bike">Encontrar minha bike</Link><div className="acoes"><Link className="botao claro" href="/usadas">Ver bikes usadas</Link><Link className="botao claro" href="/usadas/anunciar">Anunciar minha bike</Link></div></div>
     </div></section>
     <section className="secao"><div className="larg"><h2>Explore o universo do pedal</h2><nav className="portal-links" aria-label="Serviços de ciclismo">{[
@@ -35,7 +35,7 @@ export default async function Home() {
       <ul className="etiquetas">{cats.map((c) => <li key={c}><Link href={`/loja?categoria=${c}`}>{CATEGORIAS[c] ?? c}</Link></li>)}</ul>
       <div className="produtos">{vitrine.map((p) => <CartaoProduto key={p.id} p={p} />)}</div>
     </div></section>}
-    <section className="estrada secao"><div className="larg pilha"><h2>Tem uma bicicletaria ou oficina?</h2><p>Faça parte da Rede PedalNexo. Cadastre sua empresa gratuitamente e conheça os planos de parceria em lançamento.</p><div><Link className="botao sinal" href="/parceiros">Conhecer a Rede PedalNexo</Link></div></div></section>
+    <section className="estrada secao"><div className="larg pilha"><h2>Tem uma bicicletaria ou oficina?</h2><p>Faça parte da Rede PedalNexo. Conheça nosso modelo de geração de demanda e cadastre sua empresa gratuitamente.</p><div><div className="acoes"><Link className="botao sinal" href="/parceiros">Conhecer a Rede PedalNexo</Link><Link className="botao" href="/founders">Evento Founders 2027</Link></div></div></div></section>
     <Planejador titulo={<h2>Quanto de água, comida e tempo pede o seu próximo pedal?</h2>} texto={<p>Ajuste a rota e o calor do dia. A faixa abaixo sobe junto com o seu percurso.</p>} />
     <section className="estrada secao"><div className="larg">
       <h2>Sua bike avisa a hora de cada cuidado</h2>
