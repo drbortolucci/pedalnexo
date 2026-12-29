@@ -36,6 +36,15 @@ jobs:
       - name: Build, lint and unit tests
         working-directory: mobile
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - name: Require executed Android unit tests
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob('mobile/app/build/test-results/testDebugUnitTest/TEST-*.xml')
+          count = sum(len(ET.parse(f).findall('.//testcase')) - len(ET.parse(f).findall('.//testcase/skipped')) for f in files)
+          print(f'Executed tests: {count}')
+          assert count > 0, 'NO-SOURCE or no executed tests'
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
