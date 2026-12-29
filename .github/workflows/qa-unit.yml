@@ -1,0 +1,36 @@
+name: QA Unit
+on: workflow_call
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: |
+          cd mobile
+          gradle --no-daemon :app:testDebugUnitTest
+      - run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob('mobile/app/build/test-results/testDebugUnitTest/TEST-*.xml')
+          assert sum(len(ET.parse(f).findall('.//testcase'))-len(ET.parse(f).findall('.//testcase/skipped')) for f in files)>0, 'NO-SOURCE'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-${{ github.sha }}
+          path: mobile/app/build/test-results/
+          if-no-files-found: error
