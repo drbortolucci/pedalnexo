@@ -1,0 +1,36 @@
+name: Android CI
+on:
+  push:
+    branches: ['fix/android-qa-sprint-001', 'feature/android-app']
+  pull_request:
+    branches: ['feature/android-app']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build, lint and unit tests
+        working-directory: mobile
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-qa-${{ github.sha }}
+          path: |
+            mobile/app/build/outputs/apk/debug/*.apk
+            mobile/app/build/reports/
+            mobile/app/build/test-results/
+          if-no-files-found: warn
