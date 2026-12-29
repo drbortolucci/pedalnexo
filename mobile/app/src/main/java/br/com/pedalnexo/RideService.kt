@@ -58,10 +58,12 @@ class RideService : Service(), LocationListener {
         val previous = last
         if (previous == null) { last = location; return }
         val seconds = (location.elapsedRealtimeNanos - previous.elapsedRealtimeNanos) / 1e9
-        if (seconds <= 0) return
-        if (seconds > 60) { last = location; return }
         val distance = previous.distanceTo(location)
-        if (distance < maxOf(3f, (previous.accuracy + location.accuracy)/2) || distance / seconds > 35) return
+        when (RideFilter.decide(seconds, distance, previous.accuracy, location.accuracy)) {
+            SegmentDecision.IGNORE -> return
+            SegmentDecision.RESET -> { last = location; return }
+            SegmentDecision.ACCEPT -> Unit
+        }
         val meters = Double.fromBits(prefs.getLong("rideMeters", 0)) + distance
         if (prefs.edit().putLong("rideMeters", meters.toBits()).commit()) last = location
     }
