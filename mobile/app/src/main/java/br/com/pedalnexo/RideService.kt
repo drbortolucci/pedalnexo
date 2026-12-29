@@ -1,0 +1,71 @@
+package br.com.pedalnexo
+
+import android.Manifest
+import android.app.*
+import android.content.*
+import android.content.pm.PackageManager
+import android.location.*
+import android.os.*
+
+class RideService : Service(), LocationListener {
+    private val prefs by lazy { getSharedPreferences("garage", MODE_PRIVATE) }
+    private val manager by lazy { getSystemService(LocationManager::class.java) }
+    private var last: Location? = null
+    private var tracking = false
+    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onCreate() {
+        super.onCreate()
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel("ride", "Pedalada em andamento", NotificationManager.IMPORTANCE_LOW))
+    }
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "finish") {
+            if (prefs.getBoolean("active", false)) {
+                val total = Double.fromBits(prefs.getLong("meters", 0))
+                val ride = Double.fromBits(prefs.getLong("rideMeters", 0))
+                prefs.edit().putLong("meters", (total + ride).toBits()).putBoolean("active", false)
+                    .putString("status", "Pedal registrado localmente").commit()
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent == null && !prefs.getBoolean("active", false)) { stopSelf(); return START_NOT_STICKY }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putString("status", "Permissão revogada; sessão preservada").commit()
+            stopSelf(); return START_NOT_STICKY
+        }
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        startForeground(41, Notification.Builder(this, "ride").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentTitle("PedalNexo").setContentText("Registrando pedal").setContentIntent(open).setOngoing(true).build())
+        if (!prefs.getBoolean("active", false)) {
+            prefs.edit().putBoolean("active", true).putLong("rideMeters", 0)
+                .putString("rideId", java.util.UUID.randomUUID().toString()).commit()
+        }
+        if (!tracking) {
+            try {
+                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 3f, this)
+                tracking = true
+                prefs.edit().putString("status", if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) "Registrando pedal" else "Aguardando GPS").commit()
+            } catch (e: SecurityException) {
+                prefs.edit().putString("status", "Permissão indisponível; sessão preservada").commit()
+                stopSelf(); return START_NOT_STICKY
+            }
+        }
+        return START_STICKY
+    }
+    override fun onLocationChanged(location: Location) {
+        if (!location.hasAccuracy() || location.accuracy > 25f) return
+        val previous = last
+        if (previous == null) { last = location; return }
+        val seconds = (location.elapsedRealtimeNanos - previous.elapsedRealtimeNanos) / 1e9
+        if (seconds <= 0) return
+        if (seconds > 60) { last = location; return }
+        val distance = previous.distanceTo(location)
+        if (distance < maxOf(3f, (previous.accuracy + location.accuracy)/2) || distance / seconds > 35) return
+        val meters = Double.fromBits(prefs.getLong("rideMeters", 0)) + distance
+        if (prefs.edit().putLong("rideMeters", meters.toBits()).commit()) last = location
+    }
+    override fun onProviderDisabled(provider: String) { last = null; prefs.edit().putString("status", "Aguardando GPS").apply() }
+    override fun onProviderEnabled(provider: String) { last = null; prefs.edit().putString("status", "Registrando pedal").apply() }
+    override fun onDestroy() { manager.removeUpdates(this); super.onDestroy() }
+}
