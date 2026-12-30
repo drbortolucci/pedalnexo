@@ -1,0 +1,2 @@
+a.entrar { white-space: nowrap; }
+@media (max-width: 360px) { a.entrar.entrar { padding-inline: .6rem; margin-inline: -.5rem; } }

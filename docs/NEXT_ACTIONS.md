@@ -1,6 +1,12 @@
 # Próximas ações
 
-Atualizado em 15/12/2026.
+Atualizado em 30/12/2026.
+
+## Home editorial (30/12/2026, branch `claude/home-editorial-web`, aguarda revisão)
+- Ordem: revista, pedal, garagem, explorar, serviços. A escolha da capa está em `lib/editorial.ts`; os desenhos, em `components/revista/Ilustracao.tsx`.
+- Matéria nova em `content/artigos.ts` entra na capa sozinha pela data. Tema "Compra" só abre se não houver outro.
+- Falta: conteúdo novo (as seis matérias são de 15/12) e fotografia licenciada, se o fundador quiser foto no lugar de ilustração.
+- Decidir: a faixa do site anuncia o lançamento nacional em 01/03/2027 e a War Room #14 fala em 20/01/2027.
 
 ## Depende do fundador
 1. ~~DNS no Registro.br~~ Feito: www.pedalnexo.com.br abre o site (conferido em 16/12/2026).
