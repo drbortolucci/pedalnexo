@@ -7,7 +7,8 @@ Atualizado em 30/12/2026.
 - Pronto: contrato de pedaladas (`docs/SINCRONIZACAO.md`), trajeto e histórico no Android, histórico na garagem Web, captura Android com GPS simulado. Paridade em `docs/PARIDADE.md`.
 - Próximo: várias bikes no Android, depois login e envio das pedaladas.
 - `npm run test:banco` testa as migrações em Postgres local. As 11 migrações anteriores ainda não estão no repositório.
-- Depende do fundador: projeto Supabase de homologação, aparelho e testador de GPS, revisor independente, SMTP.
+- Homologação: projeto `pedalnexo-homologacao` (gratuito, São Paulo), com o recorte da sincronização. Falta replicar o resto da estrutura.
+- Depende do fundador: aparelho e testador de GPS, revisor independente, SMTP.
 
 ## Home editorial (30/12/2026, branch `claude/home-editorial-web`, aguarda revisão)
 - Ordem: revista, pedal, garagem, explorar, serviços. A escolha da capa está em `lib/editorial.ts`; os desenhos, em `components/revista/Ilustracao.tsx`.

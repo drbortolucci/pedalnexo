@@ -1,6 +1,6 @@
 # Sincronização Web e Android: contrato v1
 
-Estado em 30/12/2026: migração escrita e testada em banco descartável. **Não aplicada em produção.** O Android já grava a pedalada neste formato, mas ainda não entra na conta nem envia.
+Estado em 30/12/2026: migração escrita e testada em banco descartável. Aplicada no projeto Supabase `pedalnexo-homologacao` em 30/12/2026. **Não aplicada em produção.** O Android já grava a pedalada neste formato, mas ainda não entra na conta nem envia.
 
 ## Identidade
 - Conta: a mesma do site (Supabase Auth). O aplicativo usa a chave publicável e o token da pessoa, nunca `service_role`.
@@ -29,4 +29,6 @@ Não é somada no banco. `kmAtual` (`lib/pedaladas.ts`) = leitura do odômetro (
 O trajeto mostra onde a pessoa mora. Só o dono lê, não há acesso pelo painel do fundador, e apagar a conta apaga tudo.
 
 ## Testes
-`npm run test:banco` com um Postgres local. A base é uma réplica mínima da estrutura de produção: não substitui homologação em um projeto Supabase isolado, com login real.
+`npm run test:banco` com um Postgres local. A base é uma réplica mínima da estrutura de produção.
+
+Em `pedalnexo-homologacao` há só `empresas`, `bicicletas` e `pedaladas`. Em 30/12/2026, 15 verificações passaram lá, com contas fictícias desfeitas no fim. A identidade foi simulada no banco: falta testar com login real. As demais tabelas da produção ainda não foram replicadas. Só contas fictícias nesse projeto.
