@@ -139,22 +139,29 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172E27),
                         contentColor = Color.White), shape = RoundedCornerShape(24.dp)) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("SEU UNIVERSO SOBRE DUAS RODAS", color = Color(0xFF76E8A0),
+                            Text("REVISTA PEDALNEXO", color = Color(0xFF76E8A0),
                                 style = MaterialTheme.typography.labelMedium)
-                            Text("Tudo o que move seu pedal.", Modifier.semantics { heading() },
+                            Text("Inspiração para o seu próximo pedal", Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text("Registre suas pedaladas e descubra serviços para sua bike.")
-                            Button(onClick = { tab = PedalTab.RIDE.name },
+                            Text("Segurança · 15/12/2026")
+                            Text("Cinco minutos de checagem antes da trilha", style = MaterialTheme.typography.titleLarge)
+                            Text("Uma volta ao redor da bike evita a maior parte dos problemas que encerram o pedal cedo.")
+                            Button(onClick = { open("/revista") },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF6C516),
                                     contentColor = Color(0xFF24292B)), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text(if (active) "Ver pedal em andamento" else "Registrar pedal")
+                                Text("Ler na revista · site")
                             }
                         }
                     }
-                    MetricCard("Quilometragem local", total, "Ver minha garagem") { tab = PedalTab.GARAGE.name }
-                    Text("Explore o portal", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    portalDestinations.take(4).forEach { DestinationCard(it, open) }
-                    OutlinedButton(onClick = { tab = PedalTab.EXPLORE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Ver todos os serviços") }
+                    Text("Bora pedalar?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Button(onClick = { tab = PedalTab.RIDE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(if (active) "Ver pedal em andamento" else "Registrar pedal")
+                    }
+                    MetricCard("Minha garagem · quilometragem local", total, "Ver minha garagem") { tab = PedalTab.GARAGE.name }
+                    Text("Explore o ciclismo", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    portalDestinations.filter { it.path in listOf("/trilhas", "/grupos", "/eventos") }.forEach { DestinationCard(it, open) }
+                    Text("Quando precisar, encontre ajuda", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    OutlinedButton(onClick = { tab = PedalTab.EXPLORE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Explorar serviços e equipamentos") }
                 }
                 PedalTab.EXPLORE -> {
                     Text("Encontre o que precisa", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
