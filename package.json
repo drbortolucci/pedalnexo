@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": { "node": ">=22" },
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --experimental-strip-types --test tests/*.test.ts" },
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --experimental-strip-types --test tests/*.test.ts", "test:banco": "bash tests/banco/rodar.sh" },
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",
     "next": "^16.0.7",

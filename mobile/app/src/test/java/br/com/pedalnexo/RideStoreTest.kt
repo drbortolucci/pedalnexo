@@ -1,0 +1,63 @@
+package br.com.pedalnexo
+
+import java.io.File
+import java.util.Locale
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class RideStoreTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val id = "10000000-0000-4000-8000-000000000001"
+    private val other = "10000000-0000-4000-8000-000000000002"
+    private val start = 1_798_617_600_000L
+    private fun store() = RideStore(File(folder.root, "rides"))
+
+    @Test fun trackSurvivesRestartAndTruncatedLine() {
+        assertTrue(store().append(id, TrackPoint(-23.3, -45.9, 0, 5f)))
+        assertTrue(store().append(id, TrackPoint(-23.301, -45.9, 10, 8f)))
+        File(folder.root, "rides/$id.csv").appendText("-23.302,-45.9,2")
+        assertEquals(listOf(0L, 10L), store().track(id).map { it.second })
+    }
+    @Test fun finishingTwiceKeepsOneRide() {
+        store().append(id, TrackPoint(-23.3, -45.9, 0, 5f))
+        repeat(2) { assertTrue(store().finish(id, start, start + 3_600_000, 20_000.0)) }
+        val ride = store().finished().single()
+        assertEquals(20_000.0, ride.meters, 0.01)
+        assertEquals(3600L, ride.seconds)
+        assertEquals(20.0, ride.averageKmh, 0.01)
+    }
+    @Test fun payloadUsesDotDecimalsInPortuguese() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale("pt", "BR"))
+            store().append(id, TrackPoint(-23.3, -45.9, 7, 5.5f))
+            store().finish(id, start, start + 60_000, 123.45)
+            val json = File(folder.root, "rides/$id.json").readText()
+            assertTrue(json, json.contains("\"trajeto\":[[-23.300000,-45.900000,7]]"))
+            assertTrue(json, json.contains("\"vel_max_ms\":5.50"))
+        } finally { Locale.setDefault(previous) }
+    }
+    @Test fun clockMovedBackNeverGivesNegativeDuration() {
+        assertTrue(store().finish(id, start, start - 5_000, 0.0))
+        assertEquals(0L, store().finished().single().seconds)
+    }
+    @Test fun damagedFileDoesNotHideOthers() {
+        store().finish(id, start, start + 1000, 1.0)
+        store().finish(other, start + 5000, start + 9000, 2.0)
+        File(folder.root, "rides/ruim.json").writeText("{")
+        assertEquals(listOf(other, id), store().finished().map { it.id })
+    }
+    @Test fun rejectsUnsafeIdAndInvalidDistance() {
+        assertFalse(store().append("../fora", TrackPoint(0.0, 0.0, 0, 0f)))
+        assertFalse(store().finish(id, start, start, Double.NaN))
+    }
+    @Test fun thinKeepsFirstAndLast() {
+        val points = List(12_000) { TrackPoint(0.0, 0.0, it.toLong(), 0f) }
+        val kept = RideStore.thin(points)
+        assertEquals(RideStore.MAX_POINTS, kept.size)
+        assertEquals(0L, kept.first().second)
+        assertEquals(11_999L, kept.last().second)
+    }
+}

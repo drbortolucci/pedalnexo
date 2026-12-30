@@ -24,9 +24,9 @@ export default async function Home() {
     ...(loja?.length ? [["/loja", "Loja", "Equipamentos, com links de afiliado"] as [string, string, string]] : []), ["/parceiros", "Rede PedalNexo", "Para oficinas e bicicletarias"],
   ];
   return <>
-    <CapaRevista artigos={ARTIGOS} />
+    <CapaRevista artigos={ARTIGOS} atalhos={[["#pedal", "Planejar pedal"], ["/garagem", "Minha garagem"], ["/trilhas", "Trilhas"]]} />
     <PreLancamento />
-    <Planejador titulo={<h2>Bora pedalar?</h2>} texto={<><p>Escolha a distância, a subida e o calor do dia. Você vê quanto tempo, água e comida o pedal pede.</p><p><Link href="/trilhas">Já tem a rota em GPX? Abra o arquivo.</Link></p></>} />
+    <Planejador titulo={<h2 id="pedal">Bora pedalar?</h2>} texto={<><p>Escolha a distância, a subida e o calor do dia. Você vê quanto tempo, água e comida o pedal pede.</p><p><Link href="/trilhas">Já tem a rota em GPX? Abra o arquivo.</Link></p></>} />
     <section className="estrada secao"><div className="larg">
       <h2>Minha garagem</h2>
       <p className="suave" style={{ marginTop: ".75rem" }}>Organize suas bikes e acompanhe os cuidados pela quilometragem. Não precisa de cadastro para começar.</p>

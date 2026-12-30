@@ -12,7 +12,7 @@ function Cartao({ a, pequeno }: { a: Artigo; pequeno?: boolean }) {
     <div><p className={s.tema}>{a.tema}</p><h3>{a.titulo}</h3>{!pequeno && <p className={s.resumo}>{a.resumo}</p>}<Meta a={a} /></div>
   </Link></article>;
 }
-export function CapaRevista({ artigos }: { artigos: Artigo[] }) {
+export function CapaRevista({ artigos, atalhos = [] }: { artigos: Artigo[]; atalhos?: [string, string][] }) {
   const { destaque: d, secundarias, demais } = montarCapa(artigos);
   return <section className={s.revista} aria-labelledby="titulo-revista"><div className="larg">
     <header className={s.cabeca}><div><p className={s.selo}>Revista PedalNexo</p><h1 id="titulo-revista">Inspiração para o seu próximo pedal</h1></div><Link className={s.todas} href="/revista">Ver todas as matérias</Link></header>
@@ -22,6 +22,8 @@ export function CapaRevista({ artigos }: { artigos: Artigo[] }) {
           <Ilustracao cena={cena(d)} className={s.imagem} />
           <div className={s.texto}><p className={s.tema}>{d.tema}</p><h2>{d.titulo}</h2><p className={s.resumo}>{d.resumo}</p><Meta a={d} /><span className={s.ler}>Ler matéria</span></div>
         </Link></article>
+        {/* No celular a revista é longa: os atalhos vêm logo depois da matéria de capa. */}
+        {!!atalhos.length && <nav className={s.atalhos} aria-label="Atalhos">{atalhos.map(([href, nome]) => <Link key={href} href={href}>{nome}</Link>)}</nav>}
         {!!secundarias.length && <div className={s.lado}>{secundarias.map((a) => <Cartao key={a.slug} a={a} />)}</div>}
       </div>
       {!!demais.length && <div className={s.demais}>{demais.map((a) => <Cartao key={a.slug} a={a} pequeno />)}</div>}

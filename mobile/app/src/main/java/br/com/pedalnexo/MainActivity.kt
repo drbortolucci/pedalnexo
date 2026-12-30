@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
     private var active by mutableStateOf(false)
     private var meters by mutableStateOf(0.0)
     private var total by mutableStateOf(0.0)
+    private var rides by mutableStateOf(emptyList<RideSummary>())
+    private val store by lazy { RideStore(java.io.File(filesDir, "rides")) }
     private var status by mutableStateOf("Pronto para pedalar")
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -36,7 +38,9 @@ class MainActivity : ComponentActivity() {
         else status = "Autorize a localização precisa para registrar o pedal."
     }
     private fun refresh() {
+        val wasActive = active
         active = prefs.getBoolean("active", false)
+        if (wasActive && !active) rides = store.finished()
         meters = Double.fromBits(prefs.getLong("rideMeters", 0))
         total = Double.fromBits(prefs.getLong("meters", 0))
         status = prefs.getString("status", "Pronto para pedalar") ?: "Pronto para pedalar"
@@ -45,6 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         prefs.registerOnSharedPreferenceChangeListener(listener)
         refresh()
+        rides = store.finished()
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(
                 primary = Color(0xFF0B6B46), onPrimary = Color.White,
@@ -52,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 surface = Color.White, onSurface = Color(0xFF24292B),
                 surfaceVariant = Color(0xFFE9EDEC), onSurfaceVariant = Color(0xFF586064)
             )) {
-                PedalShell(active, meters, total, status, ::requestRide,
+                PedalShell(active, meters, total, status, rides, ::requestRide,
                     { startService(Intent(this@MainActivity, RideService::class.java).setAction("finish")) },
                     ::openPortal)
             }
@@ -103,7 +108,7 @@ internal fun searchDestinations(query: String): List<PortalDestination> {
 }
 
 @Composable
-private fun PedalShell(active: Boolean, meters: Double, total: Double, status: String,
+private fun PedalShell(active: Boolean, meters: Double, total: Double, status: String, rides: List<RideSummary>,
     onStart: () -> Unit, onFinish: () -> Unit, openPortal: (String) -> Boolean) {
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -182,7 +187,11 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                         Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Finalizar pedal") }
                         OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Retomar registro") }
                     } else Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Iniciar pedal com GPS") }
-                    Text("O registro usa a localização precisa. Mapa e sincronização ainda não estão disponíveis neste aplicativo.")
+                    Text("O registro usa a localização precisa e continua com a tela bloqueada. O trajeto fica só neste aparelho: mapa e sincronização com a conta ainda não estão disponíveis.")
+                    if (rides.isNotEmpty()) {
+                        Text("Pedaladas neste aparelho", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                        rides.take(30).forEach { RideCard(it) }
+                    }
                 }
                 PedalTab.GARAGE -> {
                     Text("Minha garagem", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
@@ -192,6 +201,16 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                     Text("Cadastro de várias bikes, fotos e manutenção integrada ainda não disponíveis no app.")
                 }
             }
+        }
+    }
+}
+@Composable
+private fun RideCard(ride: RideSummary) {
+    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(java.text.SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale("pt", "BR")).format(java.util.Date(ride.startedAt)),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("%.2f km · %s · média %.1f km/h".format(ride.meters / 1000, formatDuration(ride.seconds), ride.averageKmh))
         }
     }
 }
