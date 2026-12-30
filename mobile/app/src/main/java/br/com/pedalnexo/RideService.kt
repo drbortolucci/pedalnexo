@@ -41,8 +41,14 @@ class RideService : Service(), LocationListener {
             stopSelf(); return START_NOT_STICKY
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        startForeground(41, Notification.Builder(this, "ride").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("PedalNexo").setContentText("Registrando pedal").setContentIntent(open).setOngoing(true).build())
+        try {
+            startForeground(41, Notification.Builder(this, "ride").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setContentTitle("PedalNexo").setContentText("Registrando pedal").setContentIntent(open).setOngoing(true).build())
+        } catch (e: SecurityException) {
+            prefs.edit().putString("status", "Não foi possível iniciar GPS; sessão preservada.").commit()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!prefs.getBoolean("active", false)) {
             val oldMeters = prefs.getLong("rideMeters", 0)
             val oldId = prefs.getString("rideId", null)
