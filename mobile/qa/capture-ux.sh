@@ -20,6 +20,18 @@ dump() {
   for _ in $(seq 1 15); do
     if adb shell uiautomator dump /sdcard/ux.xml >/dev/null 2>&1 && adb pull /sdcard/ux.xml "$out/current.xml" >/dev/null 2>&1 \
       && grep -q "package=\"$pkg\"" "$out/current.xml"; then return 0; fi
+    # Travamento do launcher do emulador é dispensado. Do próprio app, reprova.
+    if grep -q "PedalNexo isn't responding" "$out/current.xml" 2>/dev/null; then break; fi
+    local espera
+    espera="$(python3 - "$out/current.xml" <<'PY' 2>/dev/null || true
+import sys, re, xml.etree.ElementTree as ET
+nos = list(ET.parse(sys.argv[1]).iter('node'))
+if any("isn't responding" in n.get('text', '') for n in nos):
+    a,b,c,d = map(int, re.findall(r'\d+', next(n for n in nos if n.get('text') == 'Wait').get('bounds')))
+    print((a+c)//2, (b+d)//2)
+PY
+)"
+    if [ -n "$espera" ]; then echo "Aviso do sistema dispensado: $(textos "$out/current.xml")"; adb shell input tap $espera; sleep 2; fi
     abrir; sleep 3
   done
   echo "O app não ficou em primeiro plano. Diagnóstico:" >&2
