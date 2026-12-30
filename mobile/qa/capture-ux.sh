@@ -14,6 +14,7 @@ adb shell settings put secure show_first_crash_dialog 0
 adb install -r "$apk"
 adb shell pm clear "$pkg"
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant "$pkg" "android.permission.$p"; done
+textos() { python3 -c "import sys,xml.etree.ElementTree as E; print(' | '.join(n.get('text') for n in E.parse(sys.argv[1]).iter('node') if n.get('text')))" "$1"; }
 abrir() { adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; }
 dump() {
   for _ in $(seq 1 15); do
@@ -21,9 +22,15 @@ dump() {
       && grep -q "package=\"$pkg\"" "$out/current.xml"; then return 0; fi
     abrir; sleep 3
   done
-  echo "O app não ficou em primeiro plano" >&2; adb exec-out screencap -p > "$out/falha.png"; return 1
+  echo "O app não ficou em primeiro plano. Diagnóstico:" >&2
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' >&2 || true
+  adb shell uiautomator dump /sdcard/ux.xml >&2 || true
+  textos "$out/current.xml" >&2 || true
+  adb logcat -d -b crash -t 60 >&2 || true
+  adb logcat -d | grep -E 'ANR in|br.com.pedalnexo' | tail -30 >&2 || true
+  adb exec-out screencap -p > "$out/falha.png"; return 1
 }
-capture() { sleep 2; dump; cp "$out/current.xml" "$out/$1.xml"; adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; }
+capture() { sleep 2; dump; cp "$out/current.xml" "$out/$1.xml"; adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; echo "[$1] $(textos "$out/$1.xml")"; }
 tap_label() {
   dump
   local xy
