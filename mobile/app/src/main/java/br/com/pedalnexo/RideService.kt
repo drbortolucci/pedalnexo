@@ -110,8 +110,16 @@ class RideService : Service(), LocationListener {
                 .putString("status", "Falha ao salvar distância; registro precisa de atenção.").commit()
         }
     }
-    override fun onProviderDisabled(provider: String) { last = null; prefs.edit().putString("status", "Aguardando GPS").apply() }
-    override fun onProviderEnabled(provider: String) { last = null; prefs.edit().putString("status", "Registrando pedal").apply() }
+    override fun onProviderDisabled(provider: String) {
+        if (provider != LocationManager.GPS_PROVIDER || !tracking || !prefs.getBoolean("active", false)) return
+        last = null
+        prefs.edit().putString("status", "Aguardando GPS").apply()
+    }
+    override fun onProviderEnabled(provider: String) {
+        if (provider != LocationManager.GPS_PROVIDER || !tracking || !prefs.getBoolean("active", false)) return
+        last = null
+        prefs.edit().putString("status", "Registrando pedal").apply()
+    }
     override fun onDestroy() {
         try {
             if (tracking) manager.removeUpdates(this)
