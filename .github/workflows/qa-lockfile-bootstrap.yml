@@ -1,0 +1,27 @@
+name: QA lockfile bootstrap
+on:
+  push:
+    branches: [qa/factory-13]
+    paths: ['.github/workflows/qa-lockfile-bootstrap.yml', 'package.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --version
+          npm --version
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          sha256sum package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile-${{ github.sha }}
+          path: package-lock.json
+          if-no-files-found: error
