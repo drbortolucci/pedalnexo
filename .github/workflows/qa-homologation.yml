@@ -1,0 +1,12 @@
+name: QA Homologation
+on: workflow_call
+permissions:
+  contents: read
+jobs:
+  homologation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Block until independent acceptance is implemented
+        run: |
+          echo "::error::NO-GO: independent SHA-bound acceptance and physical GPS evidence missing (#8/#13)"
+          exit 1

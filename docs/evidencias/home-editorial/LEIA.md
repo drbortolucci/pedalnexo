@@ -1,0 +1,1 @@
+Capturas da home em 30/12/2026. `depois-*`: código do commit f39eecf7540189feb46030512fd5609f83af2809. `antes-desktop`: main em 0e2d35c. Chromium, 1366 e 390 px de largura, build local sem acesso ao banco (sem a loja e sem contagens).

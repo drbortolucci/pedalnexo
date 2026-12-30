@@ -1,0 +1,18 @@
+name: QA Factory
+on:
+  push:
+    branches: ['qa/factory-13']
+  pull_request:
+    branches: ['fix/android-qa-sprint-001']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    uses: ./.github/workflows/qa-unit.yml
+  integration:
+    needs: unit
+    uses: ./.github/workflows/qa-integration.yml
+  homologation:
+    needs: integration
+    uses: ./.github/workflows/qa-homologation.yml

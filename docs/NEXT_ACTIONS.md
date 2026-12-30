@@ -1,6 +1,20 @@
 # Próximas ações
 
-Atualizado em 15/12/2026.
+Atualizado em 30/12/2026.
+
+## Integração P0 (30/12/2026, branch `claude/integracao-p0`, PR #20, draft)
+- Reúne #12, #16, #18, #19 e a especificação de marketing. Não fazer merge: a `main` publica em produção.
+- Pronto: contrato de pedaladas (`docs/SINCRONIZACAO.md`), trajeto e histórico no Android, histórico na garagem Web, captura Android com GPS simulado. Paridade em `docs/PARIDADE.md`.
+- Próximo: várias bikes no Android, depois login e envio das pedaladas.
+- `npm run test:banco` testa as migrações em Postgres local. As 11 migrações anteriores ainda não estão no repositório.
+- Homologação: projeto `pedalnexo-homologacao` (gratuito, São Paulo), com o recorte da sincronização. Falta replicar o resto da estrutura.
+- Depende do fundador: aparelho e testador de GPS, revisor independente, SMTP.
+
+## Home editorial (30/12/2026, branch `claude/home-editorial-web`, aguarda revisão)
+- Ordem: revista, pedal, garagem, explorar, serviços. A escolha da capa está em `lib/editorial.ts`; os desenhos, em `components/revista/Ilustracao.tsx`.
+- Matéria nova em `content/artigos.ts` entra na capa sozinha pela data. Tema "Compra" só abre se não houver outro.
+- Falta: conteúdo novo (as seis matérias são de 15/12) e fotografia licenciada, se o fundador quiser foto no lugar de ilustração.
+- Data oficial: 20/01/2027, pela ordem executiva de 30/12/2026.
 
 ## Depende do fundador
 1. ~~DNS no Registro.br~~ Feito: www.pedalnexo.com.br abre o site (conferido em 16/12/2026).

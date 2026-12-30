@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Logo } from "./Marca";
 import { EMPRESA, MARCA, SB_KEY, SB_URL } from "@/lib/config";
+import s from "./topo.module.css";
 
 export function Topo({ temLoja = false }: { temLoja?: boolean }) {
   const rota = usePathname() ?? "/";
@@ -24,7 +25,7 @@ export function Topo({ temLoja = false }: { temLoja?: boolean }) {
       <div className="larg">
         <Link className="marca" href="/" aria-label={`${MARCA.nome}, página inicial`}><Logo /></Link>
         <nav className="larga" aria-label="Principal">{links}</nav>
-        <Link className="botao claro" href="/entrar" aria-current={rota === "/entrar" ? "page" : undefined}>Minha conta / Entrar</Link>
+        <Link className={`botao claro ${s.entrar}`} href="/entrar" aria-current={rota === "/entrar" ? "page" : undefined}>Entrar</Link>
         <details ref={menu}><summary>Menu</summary><nav aria-label="Principal">{links}</nav></details>
       </div>
     </header>
