@@ -103,5 +103,15 @@ class RideService : Service(), LocationListener {
     }
     override fun onProviderDisabled(provider: String) { last = null; prefs.edit().putString("status", "Aguardando GPS").apply() }
     override fun onProviderEnabled(provider: String) { last = null; prefs.edit().putString("status", "Registrando pedal").apply() }
-    override fun onDestroy() { manager.removeUpdates(this); super.onDestroy() }
+    override fun onDestroy() {
+        try {
+            if (tracking) manager.removeUpdates(this)
+        } catch (_: SecurityException) {
+            // Permission may have been revoked while the service was active.
+        } finally {
+            tracking = false
+            last = null
+            super.onDestroy()
+        }
+    }
 }
