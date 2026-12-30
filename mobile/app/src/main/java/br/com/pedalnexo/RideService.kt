@@ -23,8 +23,14 @@ class RideService : Service(), LocationListener {
             if (prefs.getBoolean("active", false)) {
                 val total = Double.fromBits(prefs.getLong("meters", 0))
                 val ride = Double.fromBits(prefs.getLong("rideMeters", 0))
-                prefs.edit().putLong("meters", (total + ride).toBits()).putBoolean("active", false)
+                val saved = prefs.edit().putLong("meters", (total + ride).toBits()).putBoolean("active", false)
                     .putString("status", "Pedal registrado localmente").commit()
+                if (!saved) {
+                    // SharedPreferences may update memory even when disk write fails.
+                    prefs.edit().putLong("meters", total.toBits()).putBoolean("active", true)
+                        .putString("status", "Falha ao salvar. Tente finalizar novamente.").commit()
+                    return START_NOT_STICKY
+                }
             }
             stopSelf()
             return START_NOT_STICKY
