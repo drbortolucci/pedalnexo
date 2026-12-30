@@ -1,9 +1,9 @@
 name: Android CI
 on:
   push:
-    branches: ['fix/android-qa-sprint-001', 'feature/android-app']
+    branches: ['fix/android-qa-sprint-001', 'feature/android-app', 'ux/android-commercial-15']
   pull_request:
-    branches: ['feature/android-app']
+    branches: ['feature/android-app', 'fix/android-qa-sprint-001']
   workflow_dispatch:
 permissions:
   contents: read
