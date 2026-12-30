@@ -99,7 +99,7 @@ class RideService : Service(), LocationListener {
         return START_STICKY
     }
     override fun onLocationChanged(location: Location) {
-        if (!prefs.getBoolean("active", false) || !location.hasAccuracy() ||
+        if (!tracking || !prefs.getBoolean("active", false) || !location.hasAccuracy() ||
             !location.accuracy.isFinite() || location.accuracy !in 0f..25f) return
         val previous = last
         if (previous == null) { last = location; record(location); return }
