@@ -70,8 +70,16 @@ class RideService : Service(), LocationListener {
             SegmentDecision.RESET -> { last = location; return }
             SegmentDecision.ACCEPT -> Unit
         }
-        val meters = Double.fromBits(prefs.getLong("rideMeters", 0)) + distance
-        if (prefs.edit().putLong("rideMeters", meters.toBits()).commit()) last = location
+        val previousMeters = Double.fromBits(prefs.getLong("rideMeters", 0))
+        val meters = previousMeters + distance
+        if (prefs.edit().putLong("rideMeters", meters.toBits()).commit()) {
+            last = location
+        } else {
+            // A failed disk write can still mutate the in-memory preference.
+            // Restore the previous total and retain the anchor for retry.
+            prefs.edit().putLong("rideMeters", previousMeters.toBits())
+                .putString("status", "Falha ao salvar distância; registro precisa de atenção.").commit()
+        }
     }
     override fun onProviderDisabled(provider: String) { last = null; prefs.edit().putString("status", "Aguardando GPS").apply() }
     override fun onProviderEnabled(provider: String) { last = null; prefs.edit().putString("status", "Registrando pedal").apply() }
