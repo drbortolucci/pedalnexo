@@ -5,15 +5,15 @@ import { CATEGORIAS } from "@/lib/config";
 import { sb } from "@/lib/supabase";
 import type { Produto } from "@/lib/tipos";
 import { useDados } from "./uso";
-const LINK = /^https:\/\/([a-z0-9-]+\.)*(mercadolivre\.com(\.br)?|mercadolibre\.com|meli\.la)\//;
+import { condicaoNova, linkMercadoLivre } from "@/lib/vitrine";
 const MODELO = "nome;categoria;preco;link;imagem;marca;condicao;resumo";
 export function Produtos({ empresa }: { empresa: string }) {
   const { dados, erro, recarregar } = useDados<Produto[]>(() => sb.from("produtos").select().eq("empresa_id", empresa).order("preco_verificado_em").limit(1000));
   const [texto, setTexto] = useState(""), [msg, setMsg] = useState<{ t: string; erro?: boolean } | null>(null);
   const linhas = useMemo(() => lerTabela(texto).map((l) => {
     const cat = Object.entries(CATEGORIAS).find(([k, v]) => k === slug(l.categoria ?? "") || slug(v) === slug(l.categoria ?? ""))?.[0], preco = lerPreco(l.preco ?? "");
-    const falta = !l.nome || l.nome.length < 3 ? "nome ausente" : !cat ? "categoria desconhecida" : !(preco > 0) ? "preço inválido" : !LINK.test(l.link ?? "") ? "link não é do Mercado Livre" : l.imagem && !l.imagem.startsWith("https://") ? "imagem precisa começar com https" : "";
-    return { falta, nome: l.nome, p: { slug: slug(l.nome ?? ""), nome: l.nome, categoria: cat, preco, link_afiliado: l.link, imagem_url: l.imagem || null, marca: l.marca || null, condicao: slug(l.condicao ?? "") === "usado" ? "usado" : "novo", resumo: l.resumo || null, status: "ativo", preco_verificado_em: new Date().toISOString() } };
+    const falta = !l.nome || l.nome.length < 3 ? "nome ausente" : !cat ? "categoria desconhecida" : !(preco > 0) || !Number.isFinite(preco) || (l.preco ?? "").includes("-") ? "preço inválido" : !condicaoNova(l.condicao ?? "") ? "apenas produtos novos no Mercado Livre" : !linkMercadoLivre(l.link ?? "") ? "link não é do Mercado Livre" : l.imagem ? "deixe imagem vazia até obter autorização" : "";
+    return { falta, nome: l.nome, p: { slug: slug(l.nome ?? ""), loja: "mercado_livre", nome: l.nome, categoria: cat, preco, link_afiliado: l.link, imagem_url: l.imagem || null, marca: l.marca || null, condicao: "novo", resumo: l.resumo || null, status: "ativo", preco_verificado_em: new Date().toISOString() } };
   }), [texto]);
   const bons = [...new Map(linhas.filter((l) => !l.falta).map((l) => [l.p.slug, l.p])).values()];
   async function importar() {
@@ -22,7 +22,7 @@ export function Produtos({ empresa }: { empresa: string }) {
     if (!error) { setTexto(""); recarregar(); }
   }
   async function mudar(p: Produto, m: Partial<Produto>) { const { error } = await sb.from("produtos").update(m).eq("id", p.id); setMsg(error ? { t: error.message, erro: true } : null); recarregar(); }
-  return <div className="pilha"><h2>Importar do Mercado Livre</h2><p>Os produtos da Shopee entram sozinhos a cada 6 horas. Use esta área para o que quiser somar à mão.</p>
+  return <div className="pilha"><h2>Importar do Mercado Livre</h2><p>A rotina da Shopee depende de aprovação e credenciais. Use apenas links oficiais do Mercado Livre. Preencha condicao com “novo” e deixe imagem vazia.</p>
     <p>Gere os links na Central de Afiliados do Mercado Livre e cole aqui uma tabela do Excel ou CSV, com a primeira linha igual a:</p><p><code>{MODELO}</code></p>
     <label className="campo"><span>Tabela</span><textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={MODELO} /></label>
     {linhas.some((l) => l.falta) && <div className="aviso erro"><p>Estas linhas não serão importadas:</p><ul>{linhas.map((l, i) => l.falta && <li key={i}>Linha {i + 2}{l.nome && ` (${l.nome})`}: {l.falta}</li>)}</ul></div>}

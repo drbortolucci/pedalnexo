@@ -1,3 +1,4 @@
+import { publicavel } from "./vitrine";
 import { C_ANUNCIO, C_FURTO, C_POST, type Anuncio, type Furto, type Post } from "./comunidade";
 import { EMPRESA, SB_KEY, SB_URL } from "./config";
 import type { Local, Produto, TipoLocal } from "./tipos";
@@ -10,7 +11,7 @@ async function ler<T>(consulta: string, revalidate = 300): Promise<T[] | null> {
   } catch { return null; }
 }
 export const produtos = () =>
-  ler<Produto>(`produtos?empresa_id=eq.${EMPRESA}&status=eq.ativo&select=id,slug,nome,categoria,marca,condicao,preco,imagem_url,resumo,preco_verificado_em,loja,vendas,avaliacao,link_afiliado&order=vendas.desc.nullslast,criado_em.desc&limit=1000`);
+  ler<Produto>(`produtos?empresa_id=eq.${EMPRESA}&status=eq.ativo&select=status,id,slug,nome,categoria,marca,condicao,preco,imagem_url,resumo,preco_verificado_em,loja,vendas,avaliacao,link_afiliado&order=vendas.desc.nullslast,criado_em.desc&limit=1000`).then(itens => itens?.filter(publicavel) ?? null);
 export const locais = (tipo: TipoLocal) =>
   ler<Local>(`locais?empresa_id=eq.${EMPRESA}&ativo=eq.true&tipo=eq.${tipo}&order=${tipo === "evento" ? "data_evento.asc" : "nota.desc.nullslast,nome.asc"}&limit=1000`);
 export const local = async (id: string) => (/^\d{1,12}$/.test(id) ? (await ler<Local>(`locais?empresa_id=eq.${EMPRESA}&id=eq.${id}`))?.[0] ?? null : null);
