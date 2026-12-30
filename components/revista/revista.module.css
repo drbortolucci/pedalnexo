@@ -1,0 +1,31 @@
+.revista { padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2rem, 5vw, 3.5rem); }
+.cabeca { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 2rem; margin-bottom: clamp(1.1rem, 2.5vw, 1.75rem); }
+.cabeca h1 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); }
+.selo { color: var(--ciclofaixa); font-weight: 800; margin-bottom: .35rem; }
+.todas { font-weight: 700; padding: .6rem 0; }
+.capa { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.5rem; }
+.revista article > a { display: block; color: inherit; text-decoration: none; }
+.revista article > a:hover h2, .revista article > a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
+.imagem { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 10px; }
+.tema { color: var(--placa); font-weight: 800; font-size: .95rem; }
+.meta { color: var(--suave); font-size: .92rem; margin-top: .4rem; }
+.resumo { margin-top: .4rem; }
+
+.destaque > a { height: 100%; display: flex !important; flex-direction: column; background: #172e27; color: #fff !important; border-radius: 14px; overflow: hidden; }
+.destaque .imagem { flex: 1 1 auto; border-radius: 0; aspect-ratio: 16 / 9; min-height: 0; }
+.texto { padding: clamp(1.1rem, 2.6vw, 1.9rem); }
+.destaque h2 { font-size: clamp(1.7rem, 3.6vw, 2.8rem); margin-top: .2rem; }
+.destaque .tema { color: var(--sinal); }
+.destaque .resumo { font-size: 1.15rem; }
+.destaque .meta { color: #c8d6cf; }
+.ler { display: inline-flex; align-items: center; min-height: 46px; margin-top: 1.1rem; padding: .55rem 1.3rem; border-radius: 6px; background: var(--sinal); color: var(--texto); font-weight: 700; }
+
+.lado { display: grid; gap: 1.5rem; align-content: space-between; }
+.cartao .imagem { aspect-ratio: 16 / 9; }
+.cartao .tema { margin-top: .7rem; }
+.demais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.75rem; padding-top: 1.5rem; border-top: 2px solid var(--asfalto); }
+.pequeno > a { display: grid !important; grid-template-columns: 112px minmax(0, 1fr); gap: 1rem; align-items: start; }
+.pequeno .imagem { aspect-ratio: 1; }
+.pequeno h3 { font-size: 1.1rem; }
+.credito { color: var(--suave); font-size: .92rem; margin-top: 1.5rem; }
+@media (max-width: 860px) { .capa, .demais { grid-template-columns: minmax(0, 1fr); } }

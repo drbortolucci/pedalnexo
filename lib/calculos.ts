@@ -71,6 +71,17 @@ export const REVISOES: Plano[] = [
 export function proximas(km: number, feitas: Record<string, number>) {
   return REVISOES.map((r) => { const falta = (feitas[r.id] ?? 0) + r.km - km; return { ...r, falta, estado: falta <= 0 ? "vencida" : falta <= r.km * 0.2 ? "perto" : "ok" } as const; }).sort((a, b) => a.falta - b.falta);
 }
+export type Cuidado = { bike: string; nome: string; falta: number };
+/** O cuidado mais atrasado entre todas as bikes. Vem do aparelho da pessoa, então item estragado é ignorado. */
+export function maisUrgente(bikes: unknown): Cuidado | null {
+  if (!Array.isArray(bikes)) return null;
+  const l = bikes.flatMap((b) => {
+    if (!b || typeof b !== "object" || typeof b.nome !== "string" || !Number.isFinite(b.km) || b.km < 0) return [];
+    const r = proximas(b.km, b.feitas && typeof b.feitas === "object" ? b.feitas : {})[0];
+    return Number.isFinite(r.falta) ? [{ bike: b.nome as string, nome: r.nome, falta: r.falta }] : [];
+  });
+  return l.sort((a, b) => a.falta - b.falta)[0] ?? null;
+}
 export function lerTabela(texto: string) {
   const linhas = texto.replace(/\r/g, "").split("\n").filter((l) => l.trim());
   if (linhas.length < 2) return [];
