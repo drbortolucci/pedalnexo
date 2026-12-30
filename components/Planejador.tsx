@@ -39,13 +39,14 @@ export function Planejador({ titulo, texto }: { titulo: ReactNode; texto: ReactN
         <path d={area} fill="#b5302b" />
         <path d={centro} fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="34 26" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="resultado"><dl className="larg" aria-live="polite">
+      <div className="resultado"><div className="larg"><dl aria-live="polite" style={{ display: "contents" }}>
         <div><dt>Tempo pedalando</dt><dd>{duracao(r.horas)}</dd></div>
         <div><dt>Água</dt><dd>{num(r.agua, 1)} L</dd></div>
         <div><dt>Carboidrato</dt><dd>{r.carbo ? `${num(r.carbo)} g` : "Dispensa"}</dd></div>
         <div><dt>Subida por km</dt><dd>{num(subida / km)} m</dd></div>
+      </dl>
         <p className="nota">Estimativa para ritmo moderado. Terreno, vento e preparo mudam a conta, e quem tem condição de saúde deve seguir a orientação do seu médico ou nutricionista.</p>
-      </dl></div>
+      </div></div>
     </section>
   );
 }

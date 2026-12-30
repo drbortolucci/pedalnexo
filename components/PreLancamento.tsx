@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 export function Contador({data}:{data:string}) {
  const [remaining,setRemaining]=useState<number|null>(null);
  useEffect(()=>{const tick=()=>setRemaining(Math.max(0,Date.parse(data)-Date.now()));tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer)},[data]);
@@ -8,6 +9,8 @@ export function Contador({data}:{data:string}) {
  const units=[[Math.floor(s/86400),"dias"],[Math.floor(s/3600)%24,"horas"],[Math.floor(s/60)%60,"min"],[s%60,"seg"]] as const;
  return <div role="timer" aria-live="off" style={{display:"flex",gap:6,flexWrap:"wrap"}}>{units.map(([n,label])=><div key={label} style={{background:"#254537",borderRadius:8,minWidth:48,padding:"7px 8px",textAlign:"center",color:"#fff"}}><div style={{fontSize:22,fontWeight:800,fontVariantNumeric:"tabular-nums"}}>{remaining===null?"--":String(n).padStart(2,"0")}</div><div style={{fontSize:11}}>{label}</div></div>)}</div>;
 }
+/** No topo de todas as páginas, menos na home: lá a revista abre e a faixa vem logo depois dela. */
+export function PreLancamentoTopo(){return usePathname()==="/"?null:<PreLancamento/>}
 export function PreLancamento(){
  const [now,setNow]=useState(0);
  useEffect(()=>{const tick=()=>setNow(Date.now());tick();const t=window.setInterval(tick,1000);return()=>window.clearInterval(t)},[]);
