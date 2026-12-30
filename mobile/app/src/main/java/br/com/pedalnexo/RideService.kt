@@ -77,6 +77,9 @@ class RideService : Service(), LocationListener {
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 3f, this)
                 tracking = true
                 prefs.edit().putString("status", if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) "Registrando pedal" else "Aguardando GPS").commit()
+            } catch (e: IllegalArgumentException) {
+                prefs.edit().putString("status", "Provedor GPS indisponível; sessão preservada").commit()
+                stopSelf(); return START_NOT_STICKY
             } catch (e: SecurityException) {
                 prefs.edit().putString("status", "Permissão indisponível; sessão preservada").commit()
                 stopSelf(); return START_NOT_STICKY
