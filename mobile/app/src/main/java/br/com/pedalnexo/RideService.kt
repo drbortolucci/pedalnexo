@@ -33,7 +33,13 @@ class RideService : Service(), LocationListener {
                 }
             }
             // Stop callbacks before another start command can reuse this service instance.
-            if (tracking) { manager.removeUpdates(this); tracking = false }
+            try {
+                if (tracking) manager.removeUpdates(this)
+            } catch (_: SecurityException) {
+                // Revocation must not prevent a successfully saved ride from finishing.
+            } finally {
+                tracking = false
+            }
             last = null
             stopSelf(startId)
             return START_NOT_STICKY
