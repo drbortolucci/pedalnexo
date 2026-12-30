@@ -32,7 +32,10 @@ class RideService : Service(), LocationListener {
                     return START_NOT_STICKY
                 }
             }
-            stopSelf()
+            // Stop callbacks before another start command can reuse this service instance.
+            if (tracking) { manager.removeUpdates(this); tracking = false }
+            last = null
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         if (intent == null && !prefs.getBoolean("active", false)) { stopSelf(); return START_NOT_STICKY }
@@ -50,6 +53,7 @@ class RideService : Service(), LocationListener {
             return START_NOT_STICKY
         }
         if (!prefs.getBoolean("active", false)) {
+            last = null
             val oldMeters = prefs.getLong("rideMeters", 0)
             val oldId = prefs.getString("rideId", null)
             val saved = prefs.edit().putBoolean("active", true).putLong("rideMeters", 0)
