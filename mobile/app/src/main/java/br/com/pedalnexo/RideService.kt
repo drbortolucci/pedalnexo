@@ -44,8 +44,17 @@ class RideService : Service(), LocationListener {
         startForeground(41, Notification.Builder(this, "ride").setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("PedalNexo").setContentText("Registrando pedal").setContentIntent(open).setOngoing(true).build())
         if (!prefs.getBoolean("active", false)) {
-            prefs.edit().putBoolean("active", true).putLong("rideMeters", 0)
+            val oldMeters = prefs.getLong("rideMeters", 0)
+            val oldId = prefs.getString("rideId", null)
+            val saved = prefs.edit().putBoolean("active", true).putLong("rideMeters", 0)
                 .putString("rideId", java.util.UUID.randomUUID().toString()).commit()
+            if (!saved) {
+                prefs.edit().putBoolean("active", false).putLong("rideMeters", oldMeters)
+                    .putString("rideId", oldId)
+                    .putString("status", "Falha ao iniciar sessão; tente novamente.").commit()
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
         if (!tracking) {
             try {
