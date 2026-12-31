@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun refresh() {
         val wasActive = active
+        precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val nowActive = prefs.getBoolean("active", false)
         // A lista vem antes: a tela abre o pedal recém-terminado.
         if (wasActive && !nowActive) rides = store.finished()
@@ -78,10 +79,10 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
-        precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        refresh()
         if (precise) permissionDenied = false
         // O sistema encerrou o serviço no meio do pedal: volta a gravar assim que a pessoa abre o app.
-        if (precise && active && !RideLive.serviceRunning) startRide()
+        if (precise && active && !paused && !RideLive.serviceRunning) startRide()
     }
     private fun command(action: String) {
         // Sem permissão o serviço não pode ir para primeiro plano, mas finalizar precisa funcionar sempre.
@@ -96,7 +97,8 @@ class MainActivity : ComponentActivity() {
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     private fun startRide() {
-        try { startForegroundService(Intent(this, RideService::class.java)) }
+        // Permissão devolvida durante uma pausa: a pessoa pediu para continuar, não para começar outro pedal.
+        try { startForegroundService(Intent(this, RideService::class.java).setAction(if (paused) "resume" else null)) }
         catch (e: IllegalStateException) { status = "Não foi possível iniciar o registro." }
         catch (e: SecurityException) { status = "Permissão indisponível." }
     }
