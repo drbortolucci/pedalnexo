@@ -1,11 +1,16 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id("org.jetbrains.kotlin.plugin.compose") }
 android {
     namespace = "br.com.pedalnexo"
-    compileSdk = 35
-    defaultConfig { applicationId = "br.com.pedalnexo"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
+    compileSdk = 36
+    defaultConfig { applicationId = "br.com.pedalnexo"; minSdk = 26; targetSdk = 36; versionCode = providers.gradleProperty("versaoCodigo").orNull?.toInt() ?: 1; versionName = "0.1.0" }
     buildFeatures { compose = true; buildConfig = true }
     // Teste aponta para a homologação. A versão final só ganha endereço por propriedade, depois da aprovação do fundador.
     fun supabase(name: String, fallback: String) = "\"${providers.gradleProperty(name).orNull ?: fallback}\""
+    // Chave de envio só por variável de ambiente, no CI. A chave definitiva fica com o Google (Play App Signing).
+    val chave = System.getenv("CHAVE_ENVIO_ARQUIVO")
+    if (!chave.isNullOrEmpty()) signingConfigs.create("envio") {
+        storeFile = file(chave); storePassword = System.getenv("CHAVE_ENVIO_SENHA"); keyAlias = "envio"; keyPassword = System.getenv("CHAVE_ENVIO_SENHA")
+    }
     buildTypes {
         debug {
             buildConfigField("String", "SUPABASE_URL", supabase("supabaseUrl", "https://uwukaxpicphbjqfyavvf.supabase.co"))
@@ -13,6 +18,7 @@ android {
             buildConfigField("boolean", "TEST_ENVIRONMENT", "true")
         }
         release {
+            signingConfig = signingConfigs.findByName("envio")
             buildConfigField("String", "SUPABASE_URL", supabase("supabaseUrl", ""))
             buildConfigField("String", "SUPABASE_KEY", supabase("supabaseKey", ""))
             buildConfigField("boolean", "TEST_ENVIRONMENT", "false")

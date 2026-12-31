@@ -33,7 +33,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
       - name: APK apontado para o Supabase local
         working-directory: mobile
         run: gradle --no-daemon :app:assembleDebug -PsupabaseUrl=http://10.0.2.2:54321 -PsupabaseKey="$ANON_KEY"
