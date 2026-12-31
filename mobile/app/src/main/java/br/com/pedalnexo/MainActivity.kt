@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
                         { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, { store.track(it) },
                         { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } }),
-                    GarageActions(::saveBike, ::removeBike, { garage.photo(it) }), account, ::openPortal)
+                    GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account, ::openPortal)
             }
         }
     }
@@ -90,6 +90,13 @@ class MainActivity : ComponentActivity() {
         bikes = garage.put(bike) ?: return false
         if (first) prefs.edit().putString("bikeId", bike.id).apply()
         account.sync(true)
+        return true
+    }
+    private fun setPhoto(bike: Bike, write: ((java.io.File) -> Boolean)?): Boolean {
+        val next = bike.withPhoto(write != null, System.currentTimeMillis())
+        if (write != null && !garage.setPhoto(bike.id, next.photoAt, write)) return false
+        if (!saveBike(next)) return false
+        if (write == null) garage.clearPhoto(bike.id)
         return true
     }
     private fun removeBike(id: String): Boolean {

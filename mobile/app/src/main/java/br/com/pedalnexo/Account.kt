@@ -82,12 +82,13 @@ internal class Account(private val prefs: SharedPreferences, private val filesDi
                 val live = current
                 if (live == null) text = "Sua sessão terminou. Entre de novo."
                 else {
-                    val result = try { SyncEngine(http, target, live.access).run() } catch (_: SignedOut) {
+                    val result = try { SyncEngine(http, target, live.access, http).run() } catch (_: SignedOut) {
                         current = auth.refresh(live, now)
-                        current?.let { SyncEngine(http, target, it.access).run() }
+                        current?.let { SyncEngine(http, target, it.access, http).run() }
                     }
                     if (result == null) text = "Sua sessão terminou. Entre de novo."
                     else if (result.refused > 0) text = "${result.refused} ${if (result.refused == 1) "pedalada não foi aceita" else "pedaladas não foram aceitas"} pela conta. Os dados continuam neste aparelho."
+                    else if (result.photosWaiting) text = "Bikes e pedaladas sincronizadas. Uma foto ainda não foi: tentaremos de novo."
                     else { error = false; text = "Tudo sincronizado às ${java.text.SimpleDateFormat("HH:mm", PT_BR).format(java.util.Date())}." }
                 }
             } catch (_: IOException) { text = "Não foi possível sincronizar agora. Os dados estão salvos neste aparelho." }
@@ -125,7 +126,7 @@ internal fun AccountPage(account: Account, riding: Boolean, back: () -> Unit, op
     } else {
         Text("Você entrou como $email.")
         Button({ account.sync(true) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !account.busy) { Text("Sincronizar agora") }
-        Text("Bikes, manutenção e pedaladas vão para a sua conta. As fotos ainda ficam só neste aparelho.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Bikes, manutenção e pedaladas vão para a sua conta. As fotos também, e só você vê.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (riding) Text("Finalize o pedal antes de sair.")
         TextButton({ account.signOut() }, enabled = !account.busy && !riding) { Text("Sair da conta") }
     }

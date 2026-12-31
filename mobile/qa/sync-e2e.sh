@@ -24,7 +24,18 @@ ver() { curl -fsS "$api/rest/v1/$2" -H "apikey: $ANON_KEY" -H "Authorization: Be
 a="$(criar ana@exemplo.test)"; b="$(criar bia@exemplo.test)"
 bike=c0000000-0000-4000-8000-00000000000c
 # Bike cadastrada "pelo site", no formato que o site grava.
-sql "insert into public.bicicletas (id, usuario_id, dados, atualizado_em) values ('$bike','$a','{\"id\":\"$bike\",\"nome\":\"BikeDoSite\",\"tipo\":\"MTB\",\"km\":50,\"kmEm\":\"2026-01-01T10:00:00.000Z\",\"serie\":\"\",\"feitas\":{},\"historico\":[],\"em\":\"2026-01-01T10:00:00.000Z\"}','2026-01-01T10:00:00Z')"
+sql "insert into public.bicicletas (id, usuario_id, dados, atualizado_em) values ('$bike','$a','{\"id\":\"$bike\",\"nome\":\"BikeDoSite\",\"tipo\":\"MTB\",\"km\":50,\"kmEm\":\"2026-01-01T10:00:00.000Z\",\"serie\":\"\",\"feitas\":{},\"historico\":[],\"fotoEm\":\"2026-01-02T10:00:00.000Z\",\"em\":\"2026-01-01T10:00:00.000Z\"}','2026-01-01T10:00:00Z')"
+# Duas imagens diferentes: a do "site" e a que o app vai enviar.
+python3 - "$out" <<'PY'
+import sys
+from PIL import Image
+Image.new('RGB', (1200, 800), (181, 48, 43)).save(sys.argv[1] + '/site.jpg')
+Image.new('RGB', (2400, 1600), (11, 107, 70)).save(sys.argv[1] + '/app.jpg')
+PY
+ta="$(token ana@exemplo.test)"; tb="$(token bia@exemplo.test)"
+objeto() { curl -sS -o "${3:-/dev/null}" -w '%{http_code}' "$api/storage/v1/object/authenticated/garagem/$2" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $1"; }
+curl -fsS "$api/storage/v1/object/garagem/$a/$bike/20260102100000000" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ta" -H 'Content-Type: image/jpeg' --data-binary "@$out/site.jpg" >/dev/null
+igual 'Bia não abre a foto de Ana' "$(objeto "$tb" "$a/$bike/20260102100000000")" 400
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_first_crash_dialog 0
 adb install -r mobile/app/build/outputs/apk/debug/app-debug.apk
@@ -44,7 +55,32 @@ adb shell am force-stop "$pkg"; abrir
 entrar ana@exemplo.test "$senha" Entrar
 aguardar_tela 'Tudo sincronizado'
 capture sync-conta
-tap_label Garagem; aguardar_tela BikeDoSite
+tap_label Garagem; aguardar_tela 'Foto de BikeDoSite'
+igual 'foto do site chegou ao app' "$(adb exec-out run-as "$pkg" cat "files/contas/$a/garage/$bike.jpg" | sha256sum | cut -c1-16)" "$(sha256sum < "$out/site.jpg" | cut -c1-16)"
+capture sync-foto-do-site
+# Troca a foto pelo seletor do Android.
+adb push "$out/app.jpg" /sdcard/Pictures/app.jpg >/dev/null
+adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null; sleep 3
+tap_label BikeDoSite; tap_label 'Trocar foto'; sleep 5
+for _ in 1 2 3 4 5; do
+  adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1 || true; adb pull /sdcard/s.xml "$out/seletor.xml" >/dev/null 2>&1 || true
+  xy="$(python3 - "$out/seletor.xml" <<'PY' || true
+import sys, re, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter('node'):
+    if re.match(r'(Photo|Media|Foto)\b.*(taken|item|tirada|\d)', n.get('content-desc', '')):
+        a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[0]+a[2])//2, (a[1]+a[3])//2); break
+PY
+)"
+  [ -n "$xy" ] && break; sleep 2
+done
+[ -n "$xy" ] || { echo "FALHA seletor: $(python3 -c "import sys,xml.etree.ElementTree as E; print([(n.get('text'),n.get('content-desc')) for n in E.parse(sys.argv[1]).iter('node') if n.get('text') or n.get('content-desc')])" "$out/seletor.xml")" >&2; foto falha; exit 1; }
+adb shell input tap $xy; sleep 4
+esperar_sql 'foto nova na conta e a antiga apagada' "select count(*) || '/' || bool_and(name not like '%/20260102100000000') from storage.objects where bucket_id='garagem' and name like '$a/$bike/%'" 1/true
+nova="$(sql "select name from storage.objects where bucket_id='garagem'")"
+igual 'Ana abre a foto nova' "$(objeto "$ta" "$nova" "$out/baixada.jpg")" 200
+igual 'foto reduzida para 1600 px, sem metadados' "$(python3 -c "from PIL import Image; i=Image.open('$out/baixada.jpg'); print(max(i.size), len(i.getexif()))")" '1600 0'
+capture sync-foto-trocada
+tap_label 'Voltar para a garagem'
 tap_label Pedal
 tap_label 'Iniciar pedal'; sleep 2; conferir active true
 # Sem rede ao terminar: fica no aparelho e vai depois.
@@ -65,7 +101,6 @@ tap_label Início; tap_label 'Minha conta'; tap_label 'Sincronizar agora'
 esperar_sql 'pedalada de Ana na conta, com a bike do site' "select count(*) from public.pedaladas where usuario_id='$a' and bicicleta_id='$bike' and distancia_m > 80 and jsonb_array_length(trajeto) >= 5" 1
 tap_label 'Sincronizar agora'; sleep 5
 igual 'repetir não duplica' "$(sql 'select count(*) from public.pedaladas')" 1
-ta="$(token ana@exemplo.test)"; tb="$(token bia@exemplo.test)"
 igual 'Ana vê a sua pela API' "$(ver "$ta" 'pedaladas?select=id')" 1
 igual 'Bia não vê a de Ana pela API' "$(ver "$tb" 'pedaladas?select=id')" 0
 igual 'Bia não vê a bike de Ana pela API' "$(ver "$tb" 'bicicletas?select=id')" 0
@@ -81,12 +116,13 @@ igual 'nada de Ana foi para Bia' "$(sql "select count(*) from public.pedaladas w
 adb shell pm clear "$pkg"; abrir
 entrar ana@exemplo.test "$senha" Entrar
 aguardar_tela 'Tudo sincronizado'
-tap_label Garagem; aguardar_tela '50,[12] km'
+tap_label Garagem; aguardar_tela '50,[12] km'; aguardar_tela 'Foto de BikeDoSite'
 capture sync-aparelho-novo
 # Removida no app, some da conta. A pedalada continua.
 tap_label BikeDoSite
 for _ in 1 2 3; do adb shell input swipe 540 1800 540 500 300; done
 tap_label 'Remover bicicleta'; tap_label Remover
 esperar_sql 'bike removida da conta' 'select count(*) from public.bicicletas' 0
+igual 'foto apagada junto com a bike' "$(sql "select count(*) from storage.objects where bucket_id='garagem'")" 0
 igual 'pedalada preservada' "$(sql 'select count(*) from public.pedaladas where not excluida')" 1
 echo 'Ponta a ponta concluído.'

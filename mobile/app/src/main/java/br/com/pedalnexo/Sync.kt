@@ -13,8 +13,30 @@ import org.json.JSONObject
 internal data class Reply(val code: Int, val body: String) { val ok get() = code in 200..299 }
 internal fun interface Http { @Throws(IOException::class) fun send(method: String, path: String, body: String?, token: String?, prefer: String?): Reply }
 
+/** Fotos no armazenamento privado da conta. */
+internal interface Files {
+    @Throws(IOException::class) fun put(path: String, bytes: ByteArray, token: String): Boolean
+    /** Nulo quando o arquivo não existe (ainda) na conta. */
+    @Throws(IOException::class) fun get(path: String, token: String): ByteArray?
+}
+
 /** Só a chave publicável e o token da pessoa. `service_role` nunca entra no app. */
-internal class SupabaseHttp(private val base: String, private val key: String) : Http {
+internal class SupabaseHttp(private val base: String, private val key: String) : Http, Files {
+    private fun open(method: String, path: String, token: String) = (URL("$base/storage/v1/object/$path").openConnection() as HttpURLConnection).apply {
+        requestMethod = method; connectTimeout = 15_000; readTimeout = 60_000; setRequestProperty("apikey", key); setRequestProperty("Authorization", "Bearer $token") }
+    override fun put(path: String, bytes: ByteArray, token: String): Boolean {
+        val c = open("POST", "garagem/$path", token)
+        try {
+            c.setRequestProperty("Content-Type", "image/jpeg"); c.setRequestProperty("Cache-Control", "max-age=31536000")
+            c.doOutput = true; c.setFixedLengthStreamingMode(bytes.size); c.outputStream.use { it.write(bytes) }
+            // Já existir com o mesmo nome é a mesma versão: um envio anterior chegou e a resposta se perdeu.
+            return c.responseCode in 200..299 || (c.errorStream?.use { it.readBytes().decodeToString() } ?: "").contains("Duplicate")
+        } finally { c.disconnect() }
+    }
+    override fun get(path: String, token: String): ByteArray? {
+        val c = open("GET", "authenticated/garagem/$path", token)
+        try { return if (c.responseCode in 200..299) c.inputStream.use { it.readBytes() } else null } finally { c.disconnect() }
+    }
     override fun send(method: String, path: String, body: String?, token: String?, prefer: String?): Reply {
         val c = URL(base + path).openConnection() as HttpURLConnection
         try {
@@ -64,7 +86,7 @@ internal class Auth(private val http: Http) {
 }
 
 /** Pastas de quem está usando. Sem conta, os dados ficam na pasta comum; cada conta tem a sua, para uma não ver nem enviar a da outra. */
-internal class Space(filesDir: File, userId: String?) {
+internal class Space(filesDir: File, val userId: String?) {
     val root: File = if (userId == null) filesDir else File(filesDir, "contas/$userId")
     val rides = RideStore(File(root, "rides"))
     val garage = GarageStore(File(root, "garage"))
@@ -83,11 +105,11 @@ internal class Space(filesDir: File, userId: String?) {
     }
 }
 
-internal data class SyncResult(val refused: Int)
+internal data class SyncResult(val refused: Int, val photosWaiting: Boolean = false)
 internal class SignedOut : IOException("sessão encerrada")
 
 /** Contrato v1 de docs/SINCRONIZACAO.md. Bicicletas antes de pedaladas; repetir é seguro. */
-internal class SyncEngine(private val http: Http, private val space: Space, private val token: String) {
+internal class SyncEngine(private val http: Http, private val space: Space, private val token: String, private val files: Files? = null) {
     private val marks = try { JSONObject(space.marks.readText()) } catch (_: IOException) { JSONObject() } catch (_: JSONException) { JSONObject() }
     private fun part(name: String) = marks.optJSONObject(name) ?: JSONObject().also { marks.put(name, it) }
     private fun saveMarks() { space.marks.parentFile?.mkdirs(); val t = File(space.marks.path + ".tmp"); t.writeText(marks.toString()); t.renameTo(space.marks) }
@@ -99,7 +121,7 @@ internal class SyncEngine(private val http: Http, private val space: Space, priv
     }
 
     @Throws(IOException::class)
-    fun run(): SyncResult = try { bikes(); val refused = upload(); download(); SyncResult(refused) } catch (e: JSONException) { throw IOException(e) } finally { saveMarks() }
+    fun run(): SyncResult = try { bikes(); val refused = upload(); download(); SyncResult(refused, !photos()) } catch (e: JSONException) { throw IOException(e) } finally { saveMarks() }
 
     private fun bikes() {
         val sent = part("bikes")
@@ -107,7 +129,7 @@ internal class SyncEngine(private val http: Http, private val space: Space, priv
         // Removida aqui depois de já ter ido para a conta: remove lá também.
         val here = space.garage.load().map { it.id }.toSet()
         for (id in sent.keys().asSequence().toList()) if (id !in here) {
-            if (id in remote) { call("DELETE", "/rest/v1/bicicletas?id=eq.$id"); remote.remove(id) }
+            if (id in remote) { deletePhotos(id, null); call("DELETE", "/rest/v1/bicicletas?id=eq.$id"); remote.remove(id) }
             sent.remove(id)
         }
         val up = mutableListOf<Bike>()
@@ -126,6 +148,43 @@ internal class SyncEngine(private val http: Http, private val space: Space, priv
             up.forEach { sent.put(it.id, it.updatedAt) }
         }
         for (bike in remote.values) if (space.garage.putIfNewer(bike)) sent.put(bike.id, bike.updatedAt)
+    }
+
+    private fun version(photoAt: String) = photoAt.filter { it.isDigit() }.take(20)
+    /** Apaga as versões da foto, menos [keep]. */
+    private fun deletePhotos(bike: String, keep: String?) {
+        if (files == null) return
+        val folder = "${space.userId}/$bike"
+        val old = array(call("POST", "/storage/v1/object/list/garagem", JSONObject().put("prefix", folder).put("limit", 100).toString())).map { it.getString("name") }.filter { it != keep }
+        if (old.isNotEmpty()) call("DELETE", "/storage/v1/object/garagem", JSONObject().put("prefixes", JSONArray(old.map { "$folder/$it" })).toString())
+    }
+    /** Por último, porque a conta só aceita foto de bike que já está nela. Falha aqui não perde o resto. */
+    private fun photos(): Boolean {
+        if (files == null) return true
+        val sent = part("photos")
+        var complete = true
+        for (bike in space.garage.load()) try {
+            val wanted = bike.photoAt
+            val here = space.garage.photoVersion(bike.id)
+            if (wanted.isEmpty()) {
+                if (here.isNotEmpty()) space.garage.clearPhoto(bike.id)
+                if (sent.has(bike.id)) { deletePhotos(bike.id, null); sent.remove(bike.id) }
+                continue
+            }
+            val name = version(wanted)
+            val path = "${space.userId}/${bike.id}/$name"
+            if (here == wanted) {
+                if (sent.optString(bike.id) == wanted) continue
+                if (!files.put(path, space.garage.photo(bike.id).readBytes(), token)) { complete = false; continue }
+                sent.put(bike.id, wanted); deletePhotos(bike.id, name)
+            } else {
+                // Ainda pode estar subindo do outro aparelho: tenta na próxima vez, sem alarme.
+                val bytes = files.get(path, token) ?: continue
+                if (space.garage.setPhoto(bike.id, wanted) { it.writeBytes(bytes); true }) sent.put(bike.id, wanted)
+            }
+        } catch (e: SignedOut) { throw e } catch (_: IOException) { complete = false }
+        saveMarks()
+        return complete
     }
 
     /** Devolve quantas pedaladas a conta recusou. Elas ficam no aparelho e não são reenviadas até mudarem. */

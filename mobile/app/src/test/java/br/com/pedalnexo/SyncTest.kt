@@ -11,13 +11,19 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /** Servidor falso com as regras do contrato. O teste contra Supabase real está em .github/workflows/android-sync-e2e.yml. */
-private class FakeServer : Http {
+private class FakeServer : Http, Files {
+    val photos = mutableMapOf<String, ByteArray>()
+    var photosDown = false
+    override fun put(path: String, bytes: ByteArray, token: String): Boolean { if (photosDown || path.split("/")[1] !in bikes) return false; photos[path] = bytes; return true }
+    override fun get(path: String, token: String) = photos[path]
     val bikes = mutableMapOf<String, JSONObject>()
     val rides = mutableMapOf<String, JSONObject>()
     var uploads = 0; var offline = false; var expired = false
     override fun send(method: String, path: String, body: String?, token: String?, prefer: String?): Reply {
         if (offline) throw IOException("sem rede")
         if (expired) return Reply(401, "{}")
+        if (path.startsWith("/storage/v1/object/list")) { val p = JSONObject(body!!).getString("prefix") + "/"; return Reply(200, JSONArray(photos.keys.filter { it.startsWith(p) }.map { JSONObject().put("name", it.removePrefix(p)) }).toString()) }
+        if (path.startsWith("/storage/v1/object/")) { val a = JSONObject(body!!).getJSONArray("prefixes"); for (i in 0 until a.length()) photos.remove(a.getString(i)); return Reply(200, "[]") }
         if (path.startsWith("/rest/v1/rpc")) {
             val items = JSONObject(body!!).getJSONArray("p_itens")
             return Reply(200, JSONArray((0 until items.length()).map { i ->
@@ -50,7 +56,7 @@ class SyncTest {
     private val user = "30000000-0000-4000-8000-000000000001"
     private val server = FakeServer()
     private fun phone(name: String) = Space(File(folder.root, name), user)
-    private fun sync(s: Space) = SyncEngine(server, s, "t").run()
+    private fun sync(s: Space) = SyncEngine(server, s, "t", server).run()
     private fun ride(s: Space, id: String = r1, bike: String? = b1, meters: Double = 1000.0) {
         s.rides.append(id, TrackPoint(-23.3, -45.9, 0, 5f, 600.0)); s.rides.append(id, TrackPoint(-23.31, -45.9, 100, 5f, 610.0))
         assertTrue(s.rides.finish(id, now, now + 200_000, meters, bikeId = bike))
@@ -65,6 +71,29 @@ class SyncTest {
         assertEquals(101.0, b.garage.load().single().kmNow(b.rides.finished()), 0.01)
         assertEquals(2, b.rides.track(r1).size)
         assertEquals("receber não gera envio", 1, server.uploads)
+    }
+    private fun photo(s: Space, text: String?, at: Long) {
+        val b = s.garage.load().single().withPhoto(text != null, at)
+        if (text != null) assertTrue(s.garage.setPhoto(b1, b.photoAt) { it.writeText(text); true })
+        s.garage.put(b)
+    }
+    @Test fun photoTravelsIsReplacedAndRemoved() {
+        val a = phone("a"); val b = phone("b")
+        a.garage.put(Bike.create("X", "MTB", 1.0, "", now, b1)); photo(a, "um", now + 1); sync(a); sync(b)
+        assertEquals("um", b.garage.photo(b1).readText())
+        photo(b, "dois", now + 2); sync(b); sync(a)
+        assertEquals("dois", a.garage.photo(b1).readText()); assertEquals("versão antiga apagada", 1, server.photos.size)
+        photo(a, null, now + 3); a.garage.clearPhoto(b1); sync(a); sync(b)
+        assertFalse(b.garage.photo(b1).exists()); assertTrue(server.photos.isEmpty())
+    }
+    @Test fun photoFailureKeepsTheRestAndRetries() {
+        val a = phone("a"); a.garage.put(Bike.create("X", "MTB", 1.0, "", now, b1)); photo(a, "um", now + 1); ride(a)
+        server.photosDown = true; assertTrue(sync(a).photosWaiting); assertEquals(1, server.rides.size)
+        server.photosDown = false; assertFalse(sync(a).photosWaiting); assertEquals(1, server.photos.size)
+    }
+    @Test fun removingBikeRemovesItsPhotos() {
+        val a = phone("a"); a.garage.put(Bike.create("X", "MTB", 1.0, "", now, b1)); photo(a, "um", now + 1); sync(a)
+        a.garage.remove(b1); sync(a); assertTrue(server.photos.isEmpty())
     }
     @Test fun offlineKeepsDataAndRetries() {
         val a = phone("a"); ride(a, bike = null); server.offline = true

@@ -53,3 +53,20 @@ select pg_temp.confere('sessão vencida não sincroniza', pg_temp.erro($q$select
 reset role;
 delete from auth.users where id = :'A';
 select pg_temp.confere('apagar a conta apaga as pedaladas', (select count(*)::text from public.pedaladas), '0');
+
+-- Fotos da garagem
+reset role; insert into auth.users values (:'A'); set role authenticated; set request.jwt.claim.sub = :'A';
+create function pg_temp.foto(caminho text) returns text language sql as $$ select pg_temp.erro(format('insert into storage.objects (bucket_id, name) values (''garagem'', %L)', caminho)) $$;
+insert into public.bicicletas (id, dados) values ('a0000000-0000-4000-8000-0000000000f0', '{}');
+select pg_temp.confere('dona guarda foto da própria bike', pg_temp.foto(:'A' || '/a0000000-0000-4000-8000-0000000000f0/1'), 'passou');
+select pg_temp.confere('não guarda na pasta de outra pessoa', pg_temp.foto(:'B' || '/a0000000-0000-4000-8000-0000000000f0/1'), '42501');
+select pg_temp.confere('não guarda para bike de outra pessoa', pg_temp.foto(:'A' || '/b0000000-0000-4000-8000-00000000000b/1'), '42501');
+select pg_temp.confere('não aceita caminho fora do padrão', pg_temp.foto(:'A' || '/a0000000-0000-4000-8000-0000000000f0/../1'), '42501');
+select pg_temp.confere('limite de versões por bike', (select string_agg(pg_temp.foto(:'A' || '/a0000000-0000-4000-8000-0000000000f0/' || n), ',' order by n) from generate_series(2, 11) n), 'passou,passou,passou,passou,passou,passou,passou,passou,passou,42501');
+set request.jwt.claim.sub = :'B';
+select pg_temp.confere('outra conta não vê a foto', (select count(*)::text from storage.objects), '0');
+select pg_temp.confere('outra conta não apaga a foto', (with d as (delete from storage.objects returning 1) select count(*)::text from d), '0');
+reset role; set role anon;
+select pg_temp.confere('visitante não vê a foto', (select count(*)::text from storage.objects), '0');
+reset role;
+select pg_temp.confere('armazenamento é privado', (select public::text from storage.buckets where id = 'garagem'), 'false');

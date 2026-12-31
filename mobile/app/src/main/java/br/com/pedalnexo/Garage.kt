@@ -30,6 +30,8 @@ internal class Bike(private val json: JSONObject) {
     val serial: String get() = json.optString("serie")
     val km: Double get() = json.optDouble("km", 0.0).let { if (it.isFinite() && it >= 0) it else 0.0 }
     val updatedAt: String get() = json.optString("em")
+    /** Versão da foto, vazia quando não há. O arquivo viaja à parte: aqui vai só a data dela. */
+    val photoAt: String get() = json.optString("fotoEm")
     /** Quando o odômetro foi lido. Sem leitura conhecida, nenhuma pedalada soma (igual a kmAtual no site). */
     val readAt: Long get() = millis(json.optString("kmEm")) ?: millis(updatedAt) ?: Long.MAX_VALUE
     val history: List<Triple<String, Double, String>> get() = (json.optJSONArray("historico") ?: JSONArray()).let { a ->
@@ -50,6 +52,7 @@ internal class Bike(private val json: JSONObject) {
     })
     fun withKm(value: Double, now: Long) = edit(now) { put("km", value); put("kmEm", stamp(now)) }
     fun withDetails(name: String, type: String, serial: String, now: Long) = edit(now) { put("nome", name.trim().take(60)); put("tipo", type); put("serie", serial.trim().take(60)) }
+    fun withPhoto(exists: Boolean, now: Long) = edit(now) { put("fotoEm", if (exists) stamp(now) else "") }
     fun withCareDone(care: Care, kmNow: Double, now: Long) = edit(now) {
         put("feitas", (optJSONObject("feitas") ?: JSONObject()).put(care.id, kmNow))
         val old = optJSONArray("historico") ?: JSONArray()
@@ -89,8 +92,18 @@ internal class GarageStore(private val dir: File) {
 
     @Synchronized fun putIfNewer(bike: Bike): Boolean { val mine = load().firstOrNull { it.id == bike.id }; return (mine == null || bike.updatedAt > mine.updatedAt) && put(bike) != null }
     @Synchronized fun put(bike: Bike): List<Bike>? { val all = load(); val list = if (all.any { it.id == bike.id }) all.map { if (it.id == bike.id) bike else it } else all + bike; return if (save(list)) list else null }
-    @Synchronized fun remove(id: String): List<Bike>? { val list = load().filter { it.id != id }; return if (save(list)) list.also { photo(id).delete() } else null }
+    @Synchronized fun remove(id: String): List<Bike>? { val list = load().filter { it.id != id }; return if (save(list)) list.also { clearPhoto(id) } else null }
     fun photo(id: String) = File(dir, "$id.jpg")
+    private fun photoMark(id: String) = File(dir, "$id.foto")
+    /** Versão do arquivo que está neste aparelho. */
+    fun photoVersion(id: String): String = try { if (photo(id).exists()) photoMark(id).readText() else "" } catch (_: IOException) { "" }
+    @Synchronized fun setPhoto(id: String, version: String, write: (File) -> Boolean): Boolean = try {
+        dir.mkdirs()
+        val temporary = File(dir, "$id.novo.tmp")
+        // A marca sai antes e volta depois: uma queda no meio deixa a foto sem versão, nunca com a versão errada.
+        if (!write(temporary)) false else { photoMark(id).delete(); temporary.renameTo(photo(id)) && photoMark(id).let { it.writeText(version); true } }
+    } catch (_: IOException) { false }
+    @Synchronized fun clearPhoto(id: String) { photoMark(id).delete(); photo(id).delete() }
 }
 
 internal data class NextCare(val bike: Bike, val state: CareState)

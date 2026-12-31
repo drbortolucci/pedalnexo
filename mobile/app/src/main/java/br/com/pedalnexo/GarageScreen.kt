@@ -38,7 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class GarageActions(val save: (Bike) -> Boolean, val remove: (String) -> Boolean, val photo: (String) -> File)
+internal class GarageActions(val save: (Bike) -> Boolean, val remove: (String) -> Boolean, val photo: (String) -> File,
+    val setPhoto: (Bike, ((File) -> Boolean)?) -> Boolean)
 
 /** Aba Garagem: lista, cadastro e a bike com fotos e cuidados. */
 @Composable
@@ -96,7 +97,7 @@ private fun BikePage(bike: Bike, rides: List<RideSummary>, actions: GarageAction
     var reading by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            message = if (withContext(Dispatchers.IO) { savePhoto(context, uri, photo) }) "" else "Não foi possível usar essa foto. Tente outra."
+            message = if (actions.setPhoto(bike, withContext(Dispatchers.IO) { shrinkPhoto(context, uri) }?.let { bytes -> { file: File -> file.writeBytes(bytes); true } } ?: { false })) "" else "Não foi possível usar essa foto. Tente outra."
             version++
         }
     }
@@ -107,6 +108,7 @@ private fun BikePage(bike: Bike, rides: List<RideSummary>, actions: GarageAction
         TextButton(back) { Text("Voltar para a garagem") }
         key(version) { BikePhoto(photo, bike, Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(16.dp))) }
         OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (photo.exists()) "Trocar foto" else "Adicionar foto") }
+        if (photo.exists()) TextButton({ message = if (actions.setPhoto(bike, null)) "" else "Não foi possível remover agora."; version++ }) { Text("Remover foto") }
         if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -194,7 +196,7 @@ private fun BikePhoto(file: File, bike: Bike, modifier: Modifier) {
 }
 
 /** Reduz e regrava em JPEG: a localização e os outros metadados da câmera não ficam no arquivo. */
-internal fun savePhoto(context: Context, uri: Uri, target: File): Boolean = try {
+internal fun shrinkPhoto(context: Context, uri: Uri): ByteArray? = try {
     val source = if (Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         val scale = maxOf(info.size.width, info.size.height) / 1600f
@@ -206,9 +208,8 @@ internal fun savePhoto(context: Context, uri: Uri, target: File): Boolean = try 
         while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
         context.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }
-    if (source == null) false else {
-        target.parentFile?.mkdirs()
-        val temporary = File(target.path + ".tmp")
-        temporary.outputStream().use { source.compress(Bitmap.CompressFormat.JPEG, 82, it) } && temporary.renameTo(target)
+    // A conta aceita até 1 MB.
+    if (source == null) null else listOf(82, 65, 45).firstNotNullOfOrNull { quality ->
+        java.io.ByteArrayOutputStream().also { source.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray().takeIf { it.size in 1..1_048_576 }
     }
-} catch (_: IOException) { false } catch (_: SecurityException) { false } catch (_: IllegalArgumentException) { false }
+} catch (_: IOException) { null } catch (_: SecurityException) { null } catch (_: IllegalArgumentException) { null }

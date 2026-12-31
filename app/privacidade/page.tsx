@@ -13,7 +13,7 @@ const T = `## O que guardamos
 - **Fotos:** são reduzidas no seu aparelho antes do envio, e a localização gravada pela câmera é descartada.
 - **Visitas:** contamos quantas vezes cada página foi aberta, sem cookie de rastreamento e sem identificar você.
 - **Localização:** só se você tocar no botão e permitir. Arredondamos a posição para cerca de 1 km, usamos para calcular a distância das lojas e não guardamos.
-- **Aplicativo:** o percurso do pedal é gravado só depois que você toca em iniciar, inclusive com a tela apagada, até você pausar ou finalizar. Sem conta, fica só no aparelho. Com conta, vai para o nosso banco e só você tem acesso. As fotos das bikes na garagem ficam no aparelho.
+- **Aplicativo:** o percurso do pedal é gravado só depois que você toca em iniciar, inclusive com a tela apagada, até você pausar ou finalizar. Sem conta, fica só no aparelho. Com conta, vai para o nosso banco e só você tem acesso. As fotos das bikes na garagem seguem a mesma regra e nunca são públicas.
 - **Proteção contra abuso:** ao enviar um formulário, guardamos por até dois dias um código derivado do seu endereço de internet.
 
 ## O que fica público
