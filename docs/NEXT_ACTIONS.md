@@ -7,7 +7,8 @@ Atualizado em 31/12/2026.
 - Mudou `content/artigos.ts`? Rode `npm run revista:app`; um teste cobra. Tema novo com desenho novo exige também o `.webp` em `mobile/app/src/main/assets/revista/`.
 - Telas por SHA na branch `evidencias/android`, publicadas pelo CI.
 - Também pronto: foto da bike na conta, desafios pessoais do mês, trilhas, agenda, grupos e oficinas dentro do app. `content/referencias.ts` também entra em `npm run revista:app`.
-- Falta: aparelho físico, limpeza das fotos ao apagar a conta, assinatura e ficha da loja. Desafios em grupo, seguidores e ranking ficam para depois do lançamento, salvo decisão do fundador.
+- Garagem do site com conta aberta: `tests/e2e/garagem_web.py`, no CI. Telas em `evidencias/android/<SHA>-web`.
+- Falta: aparelho físico, publicar a função `fotos`, topo do site mostrar "Entrar" mesmo com a conta aberta, assinatura e ficha da loja. Desafios em grupo, seguidores e ranking ficam para depois do lançamento, salvo decisão do fundador.
 
 ## Integração P0 (30/12/2026, branch `claude/integracao-p0`, PR #20, draft)
 - Reúne #12, #16, #18, #19 e a especificação de marketing. Não fazer merge: a `main` publica em produção.

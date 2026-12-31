@@ -12,7 +12,7 @@ Conferida pelo código da branch `claude/android-mapa` em 31/12/2026. Nada foi h
 | Mapa do percurso | Parcial: desenho sem mapa de fundo | Implementada sem homologação | sim |
 | Sincronizar pedaladas | Bloqueada: tabela não aplicada em produção | Implementada sem homologação: 17 verificações ponta a ponta em Supabase local | sim |
 | Várias bicicletas | Implementada sem homologação | Implementada sem homologação | sim |
-| Foto da bicicleta na garagem | Bloqueada: armazenamento não aplicado em produção; tela não testada com conta | Implementada sem homologação: uma foto por bike, na conta | sim |
+| Foto da bicicleta na garagem | Bloqueada: armazenamento não aplicado em produção. Testada com conta em Supabase local | Implementada sem homologação: uma foto por bike, na conta | sim |
 | Manutenção e alertas por quilometragem | Implementada sem homologação | Implementada sem homologação: aviso na tela, sem notificação | sim |
 | Trilhas, grupos, eventos | Implementada sem homologação, sem registros em 30/12 | Implementada sem homologação: consulta no app, cadastro no site | sim |
 | Desafios | Parcial: pessoais do mês, sem convite nem ranking | Parcial: pessoais do mês, sem convite nem ranking | sim |

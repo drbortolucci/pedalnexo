@@ -35,7 +35,7 @@ Não é somada no banco. `kmAtual` (`lib/pedaladas.ts`) = leitura do odômetro (
 - Armazenamento privado `garagem`, migração `20261231130000_fotos_da_garagem.sql`. Aplicada na homologação em 31/12/2026, **não em produção**.
 - `dados.fotoEm` guarda a data da foto. O arquivo fica em `<usuário>/<bike>/<dígitos de fotoEm>`: versão nova tem nome novo, então dois aparelhos nunca trocam uma foto pela outra.
 - O arquivo sobe por último no Android, e a bike continua sincronizada se a foto falhar. Até 1 MB, 1600 px, sem metadados da câmera, até 10 versões por bike. As antigas são apagadas após o envio.
-- **Pendente:** apagar a conta não apaga os arquivos sozinho. Antes de produção, incluir `garagem` na rotina `fotos_sem_uso`.
+- Apagar a conta ou a bike deixa o arquivo para a limpeza diária: `fotos_garagem_sem_uso()` lista o que tem mais de um dia sem uso e a função `supabase/functions/fotos` apaga. **Antes de produção:** aplicar as duas migrações de fotos e publicar essa função. O SQL está testado; a função publicada ainda não rodou em nenhum ambiente.
 - `pode_guardar_foto` aparece no consultor de segurança por ser SECURITY DEFINER. É esperado: só responde sobre a própria conta.
 
 ## Privacidade
