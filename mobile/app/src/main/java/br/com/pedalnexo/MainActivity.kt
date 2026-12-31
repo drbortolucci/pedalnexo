@@ -139,13 +139,13 @@ internal enum class PedalTab(val label: String) {
 }
 internal data class PortalDestination(val title: String, val description: String, val path: String)
 internal val portalDestinations = listOf(
-    PortalDestination("Encontrar bike", "Perfil, altura e orçamento", "/achar-bike"),
-    PortalDestination("Oficinas", "Assistência e serviços", "/oficinas"),
-    PortalDestination("Shopping", "Equipamentos e acessórios", "/loja"),
-    PortalDestination("Bikes usadas", "Comprar e anunciar", "/usadas"),
     PortalDestination("Trilhas", "Descobrir novos caminhos", "/trilhas"),
+    PortalDestination("Agenda", "Provas, passeios e eventos", "/eventos"),
     PortalDestination("Grupos", "Pedalar em companhia", "/grupos"),
-    PortalDestination("Eventos", "Provas e passeios", "/eventos"),
+    PortalDestination("Oficinas", "Assistência e serviços", "/oficinas"),
+    PortalDestination("Encontrar bike", "Perfil, altura e orçamento", "/achar-bike"),
+    PortalDestination("Bikes usadas", "Comprar e anunciar", "/usadas"),
+    PortalDestination("Loja", "Equipamentos e acessórios", "/loja"),
     PortalDestination("Aluguel", "Conhecer o projeto de locação", "/aluguel"),
     PortalDestination("Proteção", "Opções de seguro", "/protecao"),
     PortalDestination("Revista", "Todas as matérias", "/revista")
