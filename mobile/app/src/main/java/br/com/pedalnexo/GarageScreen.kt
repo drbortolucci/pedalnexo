@@ -186,7 +186,8 @@ private fun BikeForm(bike: Bike?, back: () -> Unit, save: (Bike) -> Boolean) {
 
 @Composable
 private fun BikePhoto(file: File, bike: Bike, modifier: Modifier) {
-    val image by produceState<Bitmap?>(null, file.path, file.lastModified()) { value = withContext(Dispatchers.IO) { if (file.exists()) BitmapFactory.decodeFile(file.path) else null } }
+    var image by remember(file.path) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(file.path, file.lastModified()) { image = withContext(Dispatchers.IO) { if (file.exists()) BitmapFactory.decodeFile(file.path) else null } }
     val bitmap = image
     if (bitmap != null) Image(bitmap.asImageBitmap(), "Foto de ${bike.name}", modifier, contentScale = ContentScale.Crop)
     else BikeDrawing(modifier.background(Color(0xFF172E27)))
