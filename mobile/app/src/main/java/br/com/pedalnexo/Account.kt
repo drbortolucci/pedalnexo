@@ -28,6 +28,8 @@ internal class Account(private val prefs: SharedPreferences, private val filesDi
     val available = BuildConfig.SUPABASE_URL.isNotEmpty()
     val testing = BuildConfig.TEST_ENVIRONMENT
     private val http = SupabaseHttp(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
+    /** Leitura pública, sem a conta da pessoa. */
+    val publicHttp: Http? get() = http.takeIf { available }
     private val auth = Auth(http)
     private val queue = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())

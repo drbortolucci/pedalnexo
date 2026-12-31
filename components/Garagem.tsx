@@ -5,6 +5,7 @@ import { dataBR, duracao, num, proximas, REVISOES } from "@/lib/calculos";
 import { CHAVE_FURTO } from "@/lib/comunidade";
 import { kmAtual, velocidadeMedia, type Pedalada } from "@/lib/pedaladas";
 import { EMPRESA } from "@/lib/config";
+import { Desafios } from "@/components/Desafios";
 import { FotoBike } from "@/components/FotoBike";
 import { Percurso } from "@/components/Percurso";
 import { sb } from "@/lib/supabase";
@@ -80,5 +81,6 @@ export function Garagem() {
       <p className="pequeno" style={{ marginTop: ".75rem" }}><Link href="/furtos/registrar" onClick={() => { try { sessionStorage.setItem(CHAVE_FURTO, JSON.stringify({ nome: b.nome, tipo: b.tipo, serie: b.serie })); } catch { /* a pessoa digita */ } }}>Levaram esta bike? Registre o furto</Link></p>
       <details style={{ marginTop: ".75rem" }}><summary>Remover bicicleta</summary><div className="acoes" style={{ marginTop: ".75rem" }}><p>O histórico será apagado e não volta.</p><button className="botao mini" onClick={() => remover(b)}>Remover {b.nome}</button></div></details>
     </section>; })}
+    {!!pedaladas.length && <Desafios pedaladas={pedaladas} />}
   </>;
 }

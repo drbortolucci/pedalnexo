@@ -65,8 +65,9 @@ select pg_temp.confere('não aceita caminho fora do padrão', pg_temp.foto(:'A' 
 select pg_temp.confere('limite de versões por bike', (select string_agg(pg_temp.foto(:'A' || '/a0000000-0000-4000-8000-0000000000f0/' || n), ',' order by n) from generate_series(2, 11) n), 'passou,passou,passou,passou,passou,passou,passou,passou,passou,42501');
 set request.jwt.claim.sub = :'B';
 select pg_temp.confere('outra conta não vê a foto', (select count(*)::text from storage.objects), '0');
-select pg_temp.confere('outra conta não apaga a foto', (with d as (delete from storage.objects returning 1) select count(*)::text from d), '0');
+delete from storage.objects;
 reset role; set role anon;
 select pg_temp.confere('visitante não vê a foto', (select count(*)::text from storage.objects), '0');
 reset role;
+select pg_temp.confere('outra conta não apagou as fotos', (select count(*)::text from storage.objects), '10');
 select pg_temp.confere('armazenamento é privado', (select public::text from storage.buckets where id = 'garagem'), 'false');

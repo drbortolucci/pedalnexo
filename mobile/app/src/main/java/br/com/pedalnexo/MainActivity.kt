@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
                         { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, { store.track(it) },
                         { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } }),
-                    GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account, ::openPortal)
+                    GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account, ::openPortal) { open(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
             }
         }
     }
@@ -161,7 +161,7 @@ internal fun searchDestinations(query: String): List<PortalDestination> {
 }
 
 @Composable
-private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActions, account: Account, openPortal: (String) -> Boolean) {
+private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActions, account: Account, openPortal: (String) -> Boolean, openUrl: (String) -> Boolean) {
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var query by rememberSaveable { mutableStateOf("") }
     var portalError by rememberSaveable { mutableStateOf(false) }
@@ -172,14 +172,18 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
     androidx.activity.compose.BackHandler(reading != null) { article = null }
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(accountOpen) { accountOpen = false }
-    val open: (String) -> Unit = { portalError = !openPortal(it) }
+    var place by rememberSaveable { mutableStateOf<String?>(null) }
+    val kind = Kind.entries.firstOrNull { it.path == place }
+    androidx.activity.compose.BackHandler(kind != null) { place = null }
+    val site: (String) -> Unit = { portalError = !openPortal(it) }
+    val open: (String) -> Unit = { path -> if (Kind.entries.any { it.path == path }) place = path else site(path) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 PedalTab.entries.forEach { item ->
                     NavigationBarItem(selected = !accountOpen && tab == item.name,
-                        onClick = { tab = item.name; portalError = false; accountOpen = false; article = null },
+                        onClick = { tab = item.name; portalError = false; accountOpen = false; article = null; place = null },
                         icon = { Icon(when (item) {
                             PedalTab.HOME -> Icons.Filled.Home; PedalTab.EXPLORE -> Icons.Filled.Search
                             PedalTab.RIDE -> Icons.Filled.PlayArrow; PedalTab.GARAGE -> Icons.Filled.Build
@@ -190,6 +194,7 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
         }
     ) { padding ->
         if (accountOpen) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { AccountPage(account, ride.active, { accountOpen = false }) { open("/entrar") } }
+        else if (kind != null) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { DirectoryPage(kind, account.publicHttp, { place = null }, { openPortal(it) }) { openUrl(it) } }
         else if (reading != null && tab == PedalTab.HOME.name) Box(Modifier.fillMaxSize().padding(padding)) { ArticlePage(reading, articles, { article = null }) { article = it } }
         else if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { RideTab(ride, actions) }
         else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { GarageTab(ride.bikes, ride.rides, garage) { OutlinedButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para sincronizar" else "Conta e sincronização") } } }
@@ -218,6 +223,7 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
                             Text(if (next == null) "Adicionar minha bike" else "Ver minha garagem", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
+                    ChallengeCard(ride.rides)
                     Text("Explore o ciclismo", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     portalDestinations.filter { it.path in listOf("/trilhas", "/grupos", "/eventos") }.forEach { DestinationCard(it, open) }
                     Text("Quando precisar, encontre ajuda", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -225,7 +231,7 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
                 }
                 PedalTab.EXPLORE -> {
                     Text("Encontre o que precisa", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-                    Text("Busque serviços do portal. Os resultados abrem no navegador.")
+                    Text("Trilhas, agenda, grupos e oficinas abrem aqui. O restante abre no site.")
                     OutlinedTextField(value = query, onValueChange = { query = it },
                         label = { Text("Buscar serviços") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     val results = searchDestinations(query)
@@ -247,7 +253,7 @@ private fun DestinationCard(item: PortalDestination, open: (String) -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(item.description, style = MaterialTheme.typography.bodyMedium)
-            Text("Abrir no site", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            Text(if (Kind.entries.any { it.path == item.path }) "Abrir" else "Abrir no site", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

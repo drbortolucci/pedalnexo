@@ -55,6 +55,7 @@ adb shell am force-stop "$pkg"; abrir
 entrar ana@exemplo.test "$senha" Entrar
 aguardar_tela 'Tudo sincronizado'
 capture sync-conta
+tap_label Explorar; tap_label Trilhas; aguardar_tela 'Trilha Sintética'
 tap_label Garagem; aguardar_tela 'Foto de BikeDoSite'
 igual 'foto do site chegou ao app' "$(adb exec-out run-as "$pkg" cat "files/contas/$a/garage/$bike.jpg" | sha256sum | cut -c1-16)" "$(sha256sum < "$out/site.jpg" | cut -c1-16)"
 capture sync-foto-do-site
@@ -95,6 +96,7 @@ PY
 )"
 adb shell input tap "$((largura / 4))" "$y"; sleep 2
 tap_label Finalizar; tap_label 'Salvar pedal'; sleep 5; conferir active false
+aguardar_tela 'Pedal de'
 igual 'sem rede nada chega' "$(sql 'select count(*) from public.pedaladas')" 0
 adb shell cmd connectivity airplane-mode disable; sleep 12
 tap_label Início; tap_label 'Minha conta'; tap_label 'Sincronizar agora'

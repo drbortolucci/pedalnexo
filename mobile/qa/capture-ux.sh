@@ -20,8 +20,14 @@ capture home
 tap_label 'Seu primeiro pedal de 50 km'
 capture materia
 tap_label 'Voltar para a revista'
+for _ in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; done
+capture home-desafios
 tap_label Explorar
 capture explore
+tap_label Grupos
+sleep 4
+capture grupos
+tap_label Voltar
 tap_label 'Buscar serviços'
 adb shell input text oficinas
 fechar_teclado
