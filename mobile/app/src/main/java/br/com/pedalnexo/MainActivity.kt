@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -142,7 +141,7 @@ internal val portalDestinations = listOf(
     PortalDestination("Eventos", "Provas e passeios", "/eventos"),
     PortalDestination("Aluguel", "Conhecer o projeto de locação", "/aluguel"),
     PortalDestination("Proteção", "Opções de seguro", "/protecao"),
-    PortalDestination("Revista", "Aprender sobre ciclismo", "/revista")
+    PortalDestination("Revista", "Todas as matérias", "/revista")
 )
 private fun foldSearch(value: String): String =
     Normalizer.normalize(value, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
@@ -159,6 +158,11 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var query by rememberSaveable { mutableStateOf("") }
     var portalError by rememberSaveable { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val articles = remember { Magazine.load(context) }
+    var article by rememberSaveable { mutableStateOf<String?>(null) }
+    val reading = articles.firstOrNull { it.slug == article }
+    androidx.activity.compose.BackHandler(reading != null) { article = null }
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(accountOpen) { accountOpen = false }
     val open: (String) -> Unit = { portalError = !openPortal(it) }
@@ -168,7 +172,7 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 PedalTab.entries.forEach { item ->
                     NavigationBarItem(selected = !accountOpen && tab == item.name,
-                        onClick = { tab = item.name; portalError = false; accountOpen = false },
+                        onClick = { tab = item.name; portalError = false; accountOpen = false; article = null },
                         icon = { Icon(when (item) {
                             PedalTab.HOME -> Icons.Filled.Home; PedalTab.EXPLORE -> Icons.Filled.Search
                             PedalTab.RIDE -> Icons.Filled.PlayArrow; PedalTab.GARAGE -> Icons.Filled.Build
@@ -179,11 +183,12 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
         }
     ) { padding ->
         if (accountOpen) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { AccountPage(account, ride.active, { accountOpen = false }) { open("/entrar") } }
+        else if (reading != null && tab == PedalTab.HOME.name) Box(Modifier.fillMaxSize().padding(padding)) { ArticlePage(reading, articles, { article = null }) { article = it } }
         else if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { RideTab(ride, actions) }
         else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { GarageTab(ride.bikes, ride.rides, garage) { OutlinedButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para sincronizar" else "Conta e sincronização") } } }
         else Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("PedalNexo", color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
                 TextButton(onClick = { accountOpen = true }) { Text(if (account.email == null) "Entrar" else "Minha conta") }
@@ -192,24 +197,8 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
                 color = MaterialTheme.colorScheme.error)
             when (PedalTab.valueOf(tab)) {
                 PedalTab.HOME -> {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172E27),
-                        contentColor = Color.White), shape = RoundedCornerShape(24.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("REVISTA PEDALNEXO", color = Color(0xFF76E8A0),
-                                style = MaterialTheme.typography.labelMedium)
-                            Text("Inspiração para o seu próximo pedal", Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text("Segurança · 15/12/2026")
-                            Text("Cinco minutos de checagem antes da trilha", style = MaterialTheme.typography.titleLarge)
-                            Text("Uma volta ao redor da bike evita a maior parte dos problemas que encerram o pedal cedo.")
-                            Button(onClick = { open("/revista") },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF6C516),
-                                    contentColor = Color(0xFF24292B)), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text("Ler na revista · site")
-                            }
-                        }
-                    }
-                    Text("Bora pedalar?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    MagazineCover(articles) { article = it }
+                    Text("Bora pedalar?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Button(onClick = { tab = PedalTab.RIDE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (ride.active) "Ver pedal em andamento" else "Registrar pedal")
                     }
@@ -222,9 +211,9 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
                             Text(if (next == null) "Adicionar minha bike" else "Ver minha garagem", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         }
                     }
-                    Text("Explore o ciclismo", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Text("Explore o ciclismo", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     portalDestinations.filter { it.path in listOf("/trilhas", "/grupos", "/eventos") }.forEach { DestinationCard(it, open) }
-                    Text("Quando precisar, encontre ajuda", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Text("Quando precisar, encontre ajuda", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     OutlinedButton(onClick = { tab = PedalTab.EXPLORE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Explorar serviços e equipamentos") }
                 }
                 PedalTab.EXPLORE -> {

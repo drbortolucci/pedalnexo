@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { ARQUIVO, gerar } from "../scripts/revista-app.ts";
 import { ARTIGOS, type Artigo } from "../content/artigos.ts";
 import { maisUrgente } from "../lib/calculos.ts";
 import { cena, minutosLeitura, montarCapa } from "../lib/editorial.ts";
@@ -25,3 +27,4 @@ test("garagem: mostra o cuidado mais atrasado e ignora dado estragado", () => {
   assert.equal(maisUrgente(null), null); assert.equal(maisUrgente([null, { nome: "x" }, { nome: "y", km: "10" }]), null);
   assert.deepEqual(maisUrgente([{ nome: "MTB", km: 100, feitas: {} }, { nome: "Speed", km: 260, feitas: {} }]), { bike: "Speed", nome: "Limpar e lubrificar a corrente", falta: -60 });
 });
+test("o aplicativo leva a mesma revista do site (se falhar: npm run revista:app)", () => assert.equal(readFileSync(ARQUIVO, "utf8"), gerar()));

@@ -17,6 +17,9 @@ for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb 
 source "$(dirname "$0")/comum.sh"
 abrir
 capture home
+tap_label 'Seu primeiro pedal de 50 km'
+capture materia
+tap_label 'Voltar para a revista'
 tap_label Explorar
 capture explore
 tap_label 'Buscar serviços'
