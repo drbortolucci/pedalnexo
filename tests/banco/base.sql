@@ -21,3 +21,10 @@ insert into auth.users values ('aaaaaaaa-0000-4000-8000-000000000001'), ('bbbbbb
 insert into public.bicicletas (id, usuario_id, dados) values
   ('a0000000-0000-4000-8000-00000000000a', 'aaaaaaaa-0000-4000-8000-000000000001', '{"nome":"Sintética A"}'),
   ('b0000000-0000-4000-8000-00000000000b', 'bbbbbbbb-0000-4000-8000-000000000002', '{"nome":"Sintética B"}');
+-- Só o que as regras de fotos usam do Storage. O envio de arquivo real é testado em tests/e2e.
+create schema storage;
+create table storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, created_at timestamptz not null default now(), unique (bucket_id, name));
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;

@@ -10,9 +10,13 @@ import android.os.*
 class RideService : Service(), LocationListener {
     private val prefs by lazy { getSharedPreferences("garage", MODE_PRIVATE) }
     private val manager by lazy { getSystemService(LocationManager::class.java) }
-    private val store by lazy { RideStore(java.io.File(filesDir, "rides")) }
+    /** A tela informa a pasta de quem está na conta; entrar e sair ficam bloqueados durante o pedal. */
+    private val store get() = RideStore(java.io.File(prefs.getString("root", null) ?: filesDir.path, "rides"))
     private var last: Location? = null
     private var tracking = false
+    private var segment = -1
+    private val guard = JumpGuard()
+    private var jump: Location? = null
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
@@ -27,13 +31,15 @@ class RideService : Service(), LocationListener {
                 // The file is keyed by ride id, so repeating a failed finish rewrites the same ride.
                 val rideId = prefs.getString("rideId", null)
                 val startedAt = prefs.getLong("startedAt", 0)
+                val now = System.currentTimeMillis()
                 if (rideId != null && startedAt > 0 &&
-                    !store.finish(rideId, startedAt, System.currentTimeMillis(), ride)) {
+                    !store.finish(rideId, startedAt, now, ride, activeSeconds = prefs.activeSeconds(now),
+                        bikeId = prefs.getString("bikeId", null))) {
                     prefs.edit().putString("status", "Falha ao salvar. Tente finalizar novamente.").commit()
                     return START_NOT_STICKY
                 }
                 val saved = prefs.edit().putLong("meters", (total + ride).toBits()).putBoolean("active", false)
-                    .putString("status", "Pedal registrado localmente").commit()
+                    .putLong("pausedAt", 0).putLong("pausedMs", 0).putString("status", "Pedal registrado localmente").commit()
                 if (!saved) {
                     // SharedPreferences may update memory even when disk write fails.
                     prefs.edit().putLong("meters", total.toBits()).putBoolean("active", true)
@@ -50,6 +56,7 @@ class RideService : Service(), LocationListener {
                 tracking = false
             }
             last = null
+            RideLive.clear()
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -58,21 +65,46 @@ class RideService : Service(), LocationListener {
             prefs.edit().putString("status", "Permissão revogada; sessão preservada").commit()
             stopSelf(); return START_NOT_STICKY
         }
+        val active = prefs.getBoolean("active", false)
+        if (intent?.action == "pause" && active && prefs.getLong("pausedAt", 0) == 0L) {
+            if (!prefs.edit().putLong("pausedAt", System.currentTimeMillis()).commit()) {
+                prefs.edit().putLong("pausedAt", 0).putString("status", "Não foi possível pausar. Tente novamente.").commit()
+            }
+        } else if (intent?.action == "resume" && active) {
+            val pausedAt = prefs.getLong("pausedAt", 0)
+            if (pausedAt > 0) prefs.edit().putLong("pausedMs", prefs.getLong("pausedMs", 0) +
+                maxOf(0, System.currentTimeMillis() - pausedAt)).putLong("pausedAt", 0).commit()
+        }
+        val paused = active && prefs.getLong("pausedAt", 0) > 0
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try {
             startForeground(41, Notification.Builder(this, "ride").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("PedalNexo").setContentText("Registrando pedal").setContentIntent(open).setOngoing(true).build())
+                .setContentTitle("PedalNexo").setContentText(if (paused) "Pedal pausado" else "Registrando pedal")
+                .setContentIntent(open).setOngoing(true).build())
+            RideLive.serviceRunning = true
         } catch (e: SecurityException) {
             prefs.edit().putString("status", "Não foi possível iniciar GPS; sessão preservada.").commit()
             stopSelf()
             return START_NOT_STICKY
         }
+        if (paused) {
+            // Also reached when Android restarts the service: a paused ride stays paused.
+            try { if (tracking) manager.removeUpdates(this) } catch (_: SecurityException) { }
+            tracking = false
+            last = null
+            RideLive.stopped()
+            prefs.edit().putString("status", "Pedal pausado").commit()
+            return START_STICKY
+        }
         if (!prefs.getBoolean("active", false)) {
             last = null
+            segment = -1
+            RideLive.clear()
             val oldMeters = prefs.getLong("rideMeters", 0)
             val oldId = prefs.getString("rideId", null)
             val oldStart = prefs.getLong("startedAt", 0)
             val saved = prefs.edit().putBoolean("active", true).putLong("rideMeters", 0)
+                .putLong("pausedAt", 0).putLong("pausedMs", 0)
                 .putLong("startedAt", System.currentTimeMillis())
                 .putString("rideId", java.util.UUID.randomUUID().toString()).commit()
             if (!saved) {
@@ -85,7 +117,7 @@ class RideService : Service(), LocationListener {
         }
         if (!tracking) {
             try {
-                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 3f, this)
+                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this)
                 tracking = true
                 prefs.edit().putString("status", if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) "Registrando pedal" else "Aguardando GPS").commit()
             } catch (e: IllegalArgumentException) {
@@ -102,19 +134,41 @@ class RideService : Service(), LocationListener {
         if (!tracking || !prefs.getBoolean("active", false) || !location.hasAccuracy() ||
             !location.accuracy.isFinite() || location.accuracy !in 0f..25f) return
         val previous = last
-        if (previous == null) { last = location; record(location); return }
+        if (previous == null) { last = location; record(location, speedOf(location, null), true); return }
         val seconds = (location.elapsedRealtimeNanos - previous.elapsedRealtimeNanos) / 1e9
         val distance = previous.distanceTo(location)
-        when (RideFilter.decide(seconds, distance, previous.accuracy, location.accuracy)) {
+        val speed = speedOf(location, previous)
+        RideLive.moved(location, speed)
+        val decision = RideFilter.decide(seconds, distance, previous.accuracy, location.accuracy)
+        if (decision != SegmentDecision.JUMP) { guard.clear(); jump = null }
+        when (decision) {
+            SegmentDecision.JUMP -> {
+                val before = jump
+                val gap = if (before == null) 0.0 else (location.elapsedRealtimeNanos - before.elapsedRealtimeNanos) / 1e9
+                jump = location
+                if (!guard.jumped(before != null && gap > 0 && gap <= 60 && before.distanceTo(location) / gap <= RideFilter.MAX_SPEED)) return
+                guard.clear(); jump = null
+                // Nada foi percorrido desde o ponto errado: ele sai do percurso.
+                val id = prefs.getString("rideId", null)
+                if (id != null && prefs.getLong("rideMeters", 0) == 0L && store.track(id).size <= 1) { store.delete(id); RideLive.clear(); segment = -1 }
+                last = location
+                record(location, speed, true)
+                return
+            }
             SegmentDecision.IGNORE -> return
-            SegmentDecision.RESET -> { last = location; record(location); return }
+            SegmentDecision.RESET -> {
+                last = location
+                // Standing still for a minute only refreshes the anchor. Moving during a gap breaks the line: the path is unknown.
+                if (distance >= STILL_METERS) record(location, speed, true)
+                return
+            }
             SegmentDecision.ACCEPT -> Unit
         }
         val previousMeters = Double.fromBits(prefs.getLong("rideMeters", 0))
         val meters = previousMeters + distance
         if (prefs.edit().putLong("rideMeters", meters.toBits()).commit()) {
             last = location
-            record(location)
+            record(location, speed, false)
         } else {
             // A failed disk write can still mutate the in-memory preference.
             // Restore the previous total and retain the anchor for retry.
@@ -122,16 +176,27 @@ class RideService : Service(), LocationListener {
                 .putString("status", "Falha ao salvar distância; registro precisa de atenção.").commit()
         }
     }
-    private fun record(location: Location) {
+    /** Without a speed from the chip, uses the movement since the last accepted point. */
+    private fun speedOf(location: Location, previous: Location?): Float {
+        if (location.hasSpeed() && location.speed.isFinite() && location.speed in 0f..35f) return location.speed
+        val seconds = if (previous == null) 0.0 else (location.elapsedRealtimeNanos - previous.elapsedRealtimeNanos) / 1e9
+        return if (previous == null || seconds <= 0) 0f else (previous.distanceTo(location) / seconds).toFloat().coerceIn(0f, 35f)
+    }
+    private fun record(location: Location, speed: Float, newSegment: Boolean) {
         val id = prefs.getString("rideId", null) ?: return
         val startedAt = prefs.getLong("startedAt", 0)
         if (startedAt <= 0) return
-        store.append(id, TrackPoint(location.latitude, location.longitude,
-            maxOf(0, (location.time - startedAt) / 1000), if (location.hasSpeed()) location.speed else 0f))
+        if (segment < 0) segment = store.track(id).lastOrNull()?.segment ?: -1
+        if (newSegment || segment < 0) segment++
+        val altitude = if (location.hasAltitude() && (!location.hasVerticalAccuracy() || location.verticalAccuracyMeters <= 15f)) location.altitude else null
+        val point = TrackPoint(location.latitude, location.longitude, maxOf(0, (location.time - startedAt) / 1000), speed, altitude, segment)
+        if (store.append(id, point)) RideLive.add(id, point, store)
+        RideLive.moved(location, speed)
     }
     override fun onProviderDisabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER || !tracking || !prefs.getBoolean("active", false)) return
         last = null
+        RideLive.stopped()
         prefs.edit().putString("status", "Aguardando GPS").apply()
     }
     override fun onProviderEnabled(provider: String) {
@@ -147,7 +212,10 @@ class RideService : Service(), LocationListener {
         } finally {
             tracking = false
             last = null
+            RideLive.serviceRunning = false
+            RideLive.stopped()
             super.onDestroy()
         }
     }
+    private companion object { const val STILL_METERS = 15f }
 }

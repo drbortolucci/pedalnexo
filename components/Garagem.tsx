@@ -5,8 +5,11 @@ import { dataBR, duracao, num, proximas, REVISOES } from "@/lib/calculos";
 import { CHAVE_FURTO } from "@/lib/comunidade";
 import { kmAtual, velocidadeMedia, type Pedalada } from "@/lib/pedaladas";
 import { EMPRESA } from "@/lib/config";
+import { Desafios } from "@/components/Desafios";
+import { FotoBike } from "@/components/FotoBike";
+import { Percurso } from "@/components/Percurso";
 import { sb } from "@/lib/supabase";
-type Bike = { id: string; nome: string; tipo: string; km: number; kmEm?: string; serie?: string; feitas: Record<string, number>; historico: { quando: string; km: number; o: string }[]; em: string };
+type Bike = { id: string; nome: string; tipo: string; km: number; kmEm?: string; serie?: string; fotoEm?: string; feitas: Record<string, number>; historico: { quando: string; km: number; o: string }[]; em: string };
 const CHAVE = "pedalnexo.garagem";
 const lerLocal = (): Bike[] => { try { const v = JSON.parse(localStorage.getItem(CHAVE) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 const gravarLocal = (b: Bike[]) => { try { localStorage.setItem(CHAVE, JSON.stringify(b)); return true; } catch { return false; } };
@@ -37,9 +40,13 @@ export function Garagem() {
     const ok = gravarLocal(lista);
     const erro = conta ? (await sb.from("bicicletas").upsert({ id: at.id, dados: at, atualizado_em: at.em })).error : null;
     setAviso(erro ? "A mudança ficou neste aparelho, mas não chegou à sua conta." : !ok && !conta ? "Seu navegador não deixou guardar os dados. Entre na sua conta para não perder." : "");
+    return !erro;
   }
   async function remover(b: Bike) {
-    if (conta) { const { error } = await sb.from("bicicletas").delete().eq("id", b.id); if (error) return setAviso("Não foi possível remover agora. Tente de novo."); }
+    if (conta) {
+      const { data: s } = await sb.auth.getSession(), pasta = `${s.session?.user.id}/${b.id}`;
+      if (b.fotoEm) { const { data: l } = await sb.storage.from("garagem").list(pasta); if (l?.length) await sb.storage.from("garagem").remove(l.map((x) => `${pasta}/${x.name}`)); }
+      const { error } = await sb.from("bicicletas").delete().eq("id", b.id); if (error) return setAviso("Não foi possível remover agora. Tente de novo."); }
     const l = bikes!.filter((x) => x.id !== b.id); setBikes(l); gravarLocal(l);
   }
   function criar(e: FormEvent<HTMLFormElement>) {
@@ -61,6 +68,7 @@ export function Garagem() {
       <button className="botao">Salvar bicicleta</button></form>}
     {!bikes.length && !novo && <div className="vazio"><p>Adicione sua bicicleta e a quilometragem. A partir daí a garagem avisa quando chega a hora de cada cuidado.</p></div>}
     {bikes.map((b) => { const km = kmAtual(b, pedaladas), dela = pedaladas.filter((p) => p.bicicleta_id === b.id); return <section className="bike" key={b.id} aria-label={b.nome}>
+      {conta && <FotoBike id={b.id} nome={b.nome} fotoEm={b.fotoEm} mudar={(em) => salvar({ ...b, fotoEm: em })} />}
       <div className="acoes" style={{ justifyContent: "space-between" }}><div><h2>{b.nome}</h2><p className="suave">{b.tipo}{b.serie && `, série ${b.serie}`}</p></div>
         <form className="acoes" onSubmit={(e) => { e.preventDefault(); const v = Number(new FormData(e.currentTarget).get("km")); if (v >= 0) salvar({ ...b, km: v, kmEm: new Date().toISOString() }); }}>
           <label className="campo"><span>Quilometragem</span><input key={km} name="km" type="number" min={0} max={300000} defaultValue={Math.round(km)} style={{ width: 130 }} /></label><button className="botao" style={{ alignSelf: "end" }}>Atualizar</button></form></div>
@@ -69,9 +77,10 @@ export function Garagem() {
           <td><span className={`sit ${r.estado}`}>{r.falta <= 0 ? (r.falta ? `Passou ${num(-r.falta)} km` : "Fazer agora") : `Em ${num(r.falta)} km`}</span></td>
           <td className="num"><button className="botao claro mini" onClick={() => salvar({ ...b, feitas: { ...b.feitas, [r.id]: km }, historico: [{ quando: new Date().toISOString(), km, o: r.nome }, ...b.historico].slice(0, 200) })} aria-label={`Marcar como feito: ${r.nome}`}>Já fiz</button></td></tr>)}</tbody></table></div>
       {!!b.historico.length && <details style={{ marginTop: "1rem" }}><summary>Histórico ({b.historico.length})</summary><ul>{b.historico.map((h, i) => <li key={i}>{new Date(h.quando).toLocaleDateString("pt-BR")}, {num(h.km)} km: {h.o}</li>)}</ul></details>}
-      {!!dela.length && <details style={{ marginTop: "1rem" }}><summary>Pedaladas ({dela.length})</summary><ul>{dela.slice(0, 50).map((p) => <li key={p.id}>{dataBR(p.inicio)}: {num(p.distancia_m / 1000, 1)} km em {duracao(p.duracao_s / 3600)}, média de {num(velocidadeMedia(p), 1)} km/h</li>)}</ul></details>}
+      {!!dela.length && <details style={{ marginTop: "1rem" }}><summary>Pedaladas ({dela.length})</summary><ul>{dela.slice(0, 50).map((p) => <li key={p.id}>{dataBR(p.inicio)}: {num(p.distancia_m / 1000, 1)} km em {duracao(p.duracao_s / 3600)}, média de {num(velocidadeMedia(p), 1)} km/h<Percurso id={p.id} /></li>)}</ul></details>}
       <p className="pequeno" style={{ marginTop: ".75rem" }}><Link href="/furtos/registrar" onClick={() => { try { sessionStorage.setItem(CHAVE_FURTO, JSON.stringify({ nome: b.nome, tipo: b.tipo, serie: b.serie })); } catch { /* a pessoa digita */ } }}>Levaram esta bike? Registre o furto</Link></p>
       <details style={{ marginTop: ".75rem" }}><summary>Remover bicicleta</summary><div className="acoes" style={{ marginTop: ".75rem" }}><p>O histórico será apagado e não volta.</p><button className="botao mini" onClick={() => remover(b)}>Remover {b.nome}</button></div></details>
     </section>; })}
+    {!!pedaladas.length && <Desafios pedaladas={pedaladas} />}
   </>;
 }

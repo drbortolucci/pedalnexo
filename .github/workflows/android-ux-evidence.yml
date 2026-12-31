@@ -1,7 +1,7 @@
 name: Android UX evidence
 on:
   push:
-    branches: ['ux/android-commercial-15', 'claude/integracao-p0']
+    branches: ['ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa']
     paths: ['mobile/**', '.github/workflows/android-ux-evidence.yml']
   workflow_dispatch:
 permissions:
@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
       - name: Build APK
         working-directory: mobile
         run: gradle --no-daemon :app:assembleDebug
@@ -44,3 +44,38 @@ jobs:
           name: ux-evidence-${{ github.sha }}
           path: mobile/qa/evidence/
           if-no-files-found: error
+  publicar:
+    # Telas reduzidas na branch evidencias/android, uma pasta por SHA, para revisão sem baixar o artefato.
+    needs: screenshots
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: evidencias-android
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ux-evidence-${{ github.sha }}
+          path: bruto
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pip install --quiet pillow
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone --quiet --depth 1 --branch evidencias/android "$url" saida 2>/dev/null || git init --quiet --initial-branch=evidencias/android saida
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          pasta = f"saida/{os.environ['GITHUB_SHA'][:7]}"
+          os.makedirs(pasta, exist_ok=True)
+          for f in glob.glob('bruto/*.png'):
+              im = Image.open(f).convert('RGB'); im.thumbnail((720, 1600))
+              im.save(f"{pasta}/{os.path.basename(f)[:-4]}.jpg", quality=82)
+          open(f'{pasta}/LEIA.md', 'w').write(f"Emulador, GPS simulado. Commit {os.environ['GITHUB_SHA']}, execução {os.environ['GITHUB_RUN_ID']}. Resultado: ${{ needs.screenshots.result }}.\n")
+          open('saida/vercel.json', 'w').write('{"git":{"deploymentEnabled":false}}\n')
+          PY
+          cd saida
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit --quiet -m "Telas Android ${GITHUB_SHA::7}" || exit 0
+          git push --quiet "$url" HEAD:evidencias/android

@@ -4,7 +4,7 @@ import { foto } from "@/lib/config";
 import { sb } from "@/lib/supabase";
 const MAX = 6;
 /** Redesenha a foto menor. O arquivo novo não leva os dados da câmera, então o local onde foi tirada não vai junto. */
-async function reduzir(f: File): Promise<Blob> {
+export async function reduzir(f: File): Promise<Blob> {
   const b = await createImageBitmap(f), e = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement("canvas");
   c.width = Math.round(b.width * e); c.height = Math.round(b.height * e); c.getContext("2d")!.drawImage(b, 0, 0, c.width, c.height); b.close();
   const gerar = (t: string, q: number) => new Promise<Blob | null>((r) => c.toBlob(r, t, q));
