@@ -9,6 +9,8 @@ import android.location.Location
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +27,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.maplibre.android.geometry.LatLng
 
 internal data class RideState(val active: Boolean, val paused: Boolean, val meters: Double, val status: String,
@@ -54,7 +62,7 @@ internal fun RideTab(state: RideState, actions: RideActions) {
     val ride = state.rides.firstOrNull { it.id == screen }
     BackHandler(screen != "mapa") { screen = if (screen == "historico") "mapa" else "historico" }
     when {
-        screen == "historico" -> RideHistory(state.rides, { screen = "mapa" }) { screen = it }
+        screen == "historico" -> RideHistory(state.rides, actions.track, { screen = "mapa" }) { screen = it }
         ride != null -> RideDetail(ride, state.bikes, actions) { screen = "historico" }
         else -> LiveRide(state, actions) { screen = "historico" }
     }
@@ -164,19 +172,39 @@ private fun TopLine(title: String, back: () -> Unit) = Row(Modifier.fillMaxWidth
 private fun day(ms: Long) = java.text.SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", PT_BR).format(java.util.Date(ms))
 
 @Composable
-private fun RideHistory(rides: List<RideSummary>, back: () -> Unit, open: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
+private fun RideHistory(rides: List<RideSummary>, track: (String) -> List<TrackPoint>, back: () -> Unit, open: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
     TopLine("Suas pedaladas", back)
     if (rides.isEmpty()) Text("Nenhuma pedalada ainda. Ao finalizar a primeira, ela aparece aqui com o mapa.", Modifier.padding(20.dp))
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(rides, key = { it.id }) { ride ->
             OutlinedCard({ open(ride.id) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(day(ride.startedAt), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${RideMetrics.km(ride.meters)} km · ${formatDuration(ride.seconds)} · média ${RideMetrics.kmh(ride.averageKmh)} km/h")
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RideThumbnail(ride.id, track)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${RideMetrics.km(ride.meters)} km", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("${formatDuration(ride.seconds)} · média ${RideMetrics.kmh(ride.averageKmh)} km/h")
+                        Text(day(ride.startedAt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
     }
+}
+
+/** Desenho do percurso, lido do arquivo fora da tela principal. Decorativo: os números estão ao lado. */
+@Composable
+private fun RideThumbnail(id: String, track: (String) -> List<TrackPoint>) {
+    val lines by produceTrack(id, track)
+    val line = MaterialTheme.colorScheme.tertiary
+    Canvas(Modifier.size(84.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)).padding(12.dp)) {
+        lines.forEach { l -> drawPath(Path().apply { l.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * size.width, y * size.height) else lineTo(x * size.width, y * size.height) } }, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+    }
+}
+@Composable
+private fun produceTrack(id: String, track: (String) -> List<TrackPoint>): State<List<List<Pair<Float, Float>>>> {
+    val state = remember(id) { mutableStateOf(emptyList<List<Pair<Float, Float>>>()) }
+    LaunchedEffect(id) { state.value = withContext(Dispatchers.IO) { RideMetrics.outline(RideStore.thin(track(id), 400)) } }
+    return state
 }
 
 @Composable

@@ -71,3 +71,14 @@ select pg_temp.confere('visitante não vê a foto', (select count(*)::text from 
 reset role;
 select pg_temp.confere('outra conta não apagou as fotos', (select count(*)::text from storage.objects), '10');
 select pg_temp.confere('armazenamento é privado', (select public::text from storage.buckets where id = 'garagem'), 'false');
+
+-- Limpeza das fotos da garagem: a versão 5 é a atual
+update public.bicicletas set dados = '{"fotoEm":"5"}' where id = 'a0000000-0000-4000-8000-0000000000f0';
+select pg_temp.confere('foto recente não entra na limpeza', (select count(*)::text from public.fotos_garagem_sem_uso()), '0');
+update storage.objects set created_at = now() - interval '2 days';
+select pg_temp.confere('versões antigas entram, a atual não', (select count(*) || '/' || bool_or(f like '%/5') from public.fotos_garagem_sem_uso() f), '9/false');
+delete from auth.users where id = :'A';
+select pg_temp.confere('conta apagada: todas entram', (select count(*)::text from public.fotos_garagem_sem_uso()), '10');
+set role authenticated;
+select pg_temp.confere('pessoa comum não lista fotos sem uso', pg_temp.erro('select * from public.fotos_garagem_sem_uso()'), '42501');
+reset role;

@@ -25,7 +25,7 @@ jobs:
           set -a; source /tmp/sb.env; set +a
           for v in SERVICE_ROLE_KEY ANON_KEY; do echo "::add-mask::${!v}"; done
           grep -E '^(ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' /tmp/sb.env | tr -d '"' >> "$GITHUB_ENV"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$GITHUB_WORKSPACE/tests/e2e/base.sql" -f "$GITHUB_WORKSPACE/supabase/migrations/20261230230000_pedaladas.sql" -f "$GITHUB_WORKSPACE/supabase/migrations/20261231130000_fotos_da_garagem.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$GITHUB_WORKSPACE/tests/e2e/base.sql" $(printf -- '-f %s ' "$GITHUB_WORKSPACE"/supabase/migrations/*.sql)
           psql "$DB_URL" -qc "notify pgrst, 'reload schema'"
       - uses: actions/setup-java@v4
         with:
