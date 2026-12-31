@@ -13,4 +13,8 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.02.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    // 11.x: a 13 exige Kotlin mais novo que o do projeto.
+    implementation("org.maplibre.gl:android-sdk:11.8.0")
 }

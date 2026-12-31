@@ -61,7 +61,12 @@ PY
   adb shell input tap $xy
   sleep 1
 }
-ponto() { adb emu geo fix -45.9000 "$(python3 -c "print(f'{-23.3000 - $1*0.00018:.6f}')")" 600 8 >/dev/null; sleep 2; }
+# Cerca de 20 m por ponto, com altitude e velocidade (19,4 nós = 36 km/h).
+ponto() { adb emu geo fix "$(python3 -c "print(f'{-45.9000 + ($1%7)*0.00004:.6f}')")" "$(python3 -c "print(f'{-23.3000 - $1*0.00018:.6f}')")" "$((600 + $1 * 2))" 8 19.4 >/dev/null; sleep 2; }
+# Durante o pedal o relógio muda a cada segundo e o uiautomator não consegue ler a tela: só a imagem.
+foto() { adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; echo "[$1] imagem"; }
+pref() { adb exec-out run-as "$pkg" cat shared_prefs/garage.xml | grep "name=\"$1\"" || true; }
+conferir() { pref "$1" | grep -q "$2" || { echo "Esperado $1 = $2, veio: $(pref "$1")" >&2; foto falha; exit 1; }; }
 abrir
 capture home
 tap_label Explorar
@@ -70,17 +75,60 @@ tap_label 'Buscar serviços'
 adb shell input text oficinas
 adb shell input keyevent 111
 capture search
-tap_label Pedal
-capture gps
-tap_label 'Iniciar pedal com GPS'
-for i in $(seq 1 10); do ponto "$i"; done
-capture gps-gravando
+# Sem permissão: a tela explica e o mapa abre mesmo assim.
+adb shell pm revoke "$pkg" android.permission.ACCESS_FINE_LOCATION; adb shell pm revoke "$pkg" android.permission.ACCESS_COARSE_LOCATION; sleep 2
+abrir; tap_label Pedal; sleep 6
+foto pedal-sem-permissao
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$pkg" "android.permission.$p"; done
+abrir; tap_label Início; tap_label Pedal
+for i in 1 1 1; do ponto "$i"; done
+sleep 12
+foto pedal-antes
+read -r largura altura < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
+xy="$(python3 - "$out/current.xml" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == 'Pedal')
+print(re.findall(r'\d+', n.get('bounds'))[1])
+PY
+)"
+echo "Tela ${largura}x${altura}, barra de abas em $xy"
+tap_label 'Iniciar pedal'
+sleep 2; conferir active true
+# Lê a posição dos botões com o pedal pausado, quando o relógio está parado.
+botao_y="$(python3 - "$out/current.xml" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == 'Iniciar pedal')
+a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[1]+a[3])//2)
+PY
+)"
+for i in $(seq 1 12); do ponto "$i"; done
+sleep 6; foto pedal-gravando
+adb shell input tap "$((largura / 4))" "$botao_y"; sleep 2
+pref pausedAt | grep -qv 'value="0"' || { echo 'Não pausou' >&2; foto falha; exit 1; }
+antes="$(pref rideMeters)"
+for i in 13 14 15; do ponto "$i"; done
+test "$antes" = "$(pref rideMeters)" || { echo 'Contou distância pausado' >&2; exit 1; }
+capture pedal-pausado
+# Sem internet: aviso na tela e gravação continua.
+adb shell cmd connectivity airplane-mode enable; sleep 4
+tap_label Continuar; sleep 2
+pref pausedAt | grep -q 'value="0"' || { echo 'Não retomou' >&2; foto falha; exit 1; }
+for i in $(seq 16 20); do ponto "$i"; done
+foto pedal-sem-internet
+adb shell cmd connectivity airplane-mode disable
 # Segundo plano com a tela apagada: a distância precisa continuar subindo.
 adb shell input keyevent 3; adb shell input keyevent 223
-for i in $(seq 11 25); do ponto "$i"; done
-adb shell input keyevent 224; adb shell wm dismiss-keyguard; abrir
-tap_label 'Finalizar pedal'
-capture gps-historico
+for i in $(seq 21 35); do ponto "$i"; done
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; abrir; sleep 8
+foto pedal-apos-segundo-plano
+adb shell input tap "$((largura / 4))" "$botao_y"; sleep 2
+tap_label Finalizar
+capture pedal-confirmar
+tap_label 'Salvar pedal'; sleep 10
+conferir active false
+capture pedal-terminado
+tap_label Voltar
+capture pedal-historico
 tap_label Garagem
 capture garage
 adb exec-out run-as "$pkg" sh -c 'cat files/rides/*.json' > "$out/pedalada-simulada.json"
@@ -88,7 +136,7 @@ python3 - "$out/pedalada-simulada.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
 print({k: r[k] for k in ('distancia_m', 'duracao_s', 'vel_max_ms')}, 'pontos:', len(r['trajeto']))
-# 24 trechos de cerca de 20 m. Abaixo de 300 m, o segundo plano perdeu pontos.
-assert 300 <= r['distancia_m'] <= 600, 'distância fora do esperado'
-assert len(r['trajeto']) >= 15, 'trajeto incompleto'
+# 11 trechos, pausa, 4 trechos sem internet e 15 com a tela apagada, de cerca de 20 m.
+assert 480 <= r['distancia_m'] <= 720, 'distância fora do esperado'
+assert len(r['trajeto']) >= 24, 'trajeto incompleto'
 PY

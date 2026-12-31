@@ -6,7 +6,8 @@ import java.time.Instant
 import java.util.Locale
 import java.util.UUID
 
-internal data class TrackPoint(val lat: Double, val lon: Double, val second: Long, val speed: Float)
+internal data class TrackPoint(val lat: Double, val lon: Double, val second: Long, val speed: Float,
+    val altitude: Double? = null, val segment: Int = 0)
 internal data class RideSummary(val id: String, val startedAt: Long, val seconds: Long, val meters: Double) {
     val averageKmh: Double get() = if (seconds > 0) meters / seconds * 3.6 else 0.0
 }
@@ -23,7 +24,8 @@ internal class RideStore(private val dir: File) {
         return try {
             dir.mkdirs()
             File(dir, "$id.csv").appendText(
-                String.format(Locale.ROOT, "%.6f,%.6f,%d,%.2f;\n", point.lat, point.lon, point.second, point.speed))
+                String.format(Locale.ROOT, "%.6f,%.6f,%d,%.2f,%s,%d;\n", point.lat, point.lon, point.second, point.speed,
+                    point.altitude?.takeIf { it.isFinite() }?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "", point.segment))
             true
         } catch (_: IOException) { false }
     }
@@ -38,14 +40,17 @@ internal class RideStore(private val dir: File) {
             val lon = f.getOrNull(1)?.toDoubleOrNull()
             val second = f.getOrNull(2)?.toLongOrNull()
             val speed = f.getOrNull(3)?.toFloatOrNull()
-            if (lat == null || lon == null || second == null || speed == null) null else TrackPoint(lat, lon, second, speed)
+            if (lat == null || lon == null || second == null || speed == null) null else
+                TrackPoint(lat, lon, second, speed, f.getOrNull(4)?.toDoubleOrNull(), f.getOrNull(5)?.toIntOrNull() ?: 0)
         }
     }
 
-    fun finish(id: String, startedAt: Long, endedAt: Long, meters: Double, updatedAt: Long = endedAt): Boolean {
+    fun finish(id: String, startedAt: Long, endedAt: Long, meters: Double, updatedAt: Long = endedAt,
+        activeSeconds: Long = (endedAt - startedAt) / 1000): Boolean {
         if (!valid(id) || !meters.isFinite() || meters < 0) return false
         return try {
-            val seconds = maxOf(0, (endedAt - startedAt) / 1000)
+            // Paused time does not count, and the server refuses a duration longer than the period.
+            val seconds = activeSeconds.coerceIn(0, maxOf(0, (endedAt - startedAt) / 1000))
             val points = track(id)
             val top = points.maxOfOrNull { it.speed }?.coerceIn(0f, 35f) ?: 0f
             val path = thin(points).joinToString(",") { String.format(Locale.ROOT, "[%.6f,%.6f,%d]", it.lat, it.lon, it.second) }

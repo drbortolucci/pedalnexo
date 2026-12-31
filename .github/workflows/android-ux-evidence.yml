@@ -1,7 +1,7 @@
 name: Android UX evidence
 on:
   push:
-    branches: ['ux/android-commercial-15', 'claude/integracao-p0']
+    branches: ['ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa']
     paths: ['mobile/**', '.github/workflows/android-ux-evidence.yml']
   workflow_dispatch:
 permissions:

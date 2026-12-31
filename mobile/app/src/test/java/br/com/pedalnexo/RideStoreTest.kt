@@ -20,6 +20,19 @@ class RideStoreTest {
         File(folder.root, "rides/$id.csv").appendText("-23.302,-45.9,2")
         assertEquals(listOf(0L, 10L), store().track(id).map { it.second })
     }
+    @Test fun altitudeAndSegmentSurviveAndOldFilesStillOpen() {
+        store().append(id, TrackPoint(-23.3, -45.9, 0, 5f, 612.34, 2))
+        File(folder.root, "rides/$id.csv").appendText("-23.300000,-45.900000,9,4.00;\n")
+        val (new, old) = store().track(id)
+        assertEquals(612.3, new.altitude!!, 0.01); assertEquals(2, new.segment)
+        assertNull(old.altitude); assertEquals(0, old.segment)
+    }
+    @Test fun pausedTimeIsNotDurationAndNeverExceedsPeriod() {
+        store().finish(id, start, start + 100_000, 10.0, activeSeconds = 40)
+        assertEquals(40L, store().finished().single().seconds)
+        store().finish(id, start, start + 100_000, 10.0, activeSeconds = 900)
+        assertEquals(100L, store().finished().single().seconds)
+    }
     @Test fun finishingTwiceKeepsOneRide() {
         store().append(id, TrackPoint(-23.3, -45.9, 0, 5f))
         repeat(2) { assertTrue(store().finish(id, start, start + 3_600_000, 20_000.0)) }

@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import android.net.Uri
 import java.text.Normalizer
 import java.util.Locale
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -26,6 +28,9 @@ import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("garage", MODE_PRIVATE) }
+    private var paused by mutableStateOf(false)
+    private var precise by mutableStateOf(false)
+    private var permissionDenied by mutableStateOf(false)
     private var active by mutableStateOf(false)
     private var meters by mutableStateOf(0.0)
     private var total by mutableStateOf(0.0)
@@ -34,13 +39,18 @@ class MainActivity : ComponentActivity() {
     private var status by mutableStateOf("Pronto para pedalar")
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startRide()
-        else status = "Autorize a localização precisa para registrar o pedal."
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { permissionDenied = false; precise = true; startRide() }
+        // Sem justificativa a mostrar depois da recusa, o Android não pergunta mais: só pelas configurações.
+        else permissionDenied = !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
     }
     private fun refresh() {
         val wasActive = active
-        active = prefs.getBoolean("active", false)
-        if (wasActive && !active) rides = store.finished()
+        val nowActive = prefs.getBoolean("active", false)
+        // A lista vem antes: a tela abre o pedal recém-terminado.
+        if (wasActive && !nowActive) rides = store.finished()
+        active = nowActive
+        paused = nowActive && prefs.getLong("pausedAt", 0) > 0
+        if (nowActive) prefs.getString("rideId", null)?.let { RideLive.load(it, store) }
         meters = Double.fromBits(prefs.getLong("rideMeters", 0))
         total = Double.fromBits(prefs.getLong("meters", 0))
         status = prefs.getString("status", "Pronto para pedalar") ?: "Pronto para pedalar"
@@ -57,18 +67,30 @@ class MainActivity : ComponentActivity() {
                 surface = Color.White, onSurface = Color(0xFF24292B),
                 surfaceVariant = Color(0xFFE9EDEC), onSurfaceVariant = Color(0xFF586064)
             )) {
-                PedalShell(active, meters, total, status, rides, ::requestRide,
-                    { startService(Intent(this@MainActivity, RideService::class.java).setAction("finish")) },
-                    ::openPortal)
+                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides) { prefs.activeSeconds(System.currentTimeMillis()) },
+                    RideActions(::requestRide, { command("pause") }, { command("resume") }, { command("finish") },
+                        { open(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) },
+                        { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, store::track),
+                    total, ::openPortal)
             }
         }
     }
-    private fun openPortal(path: String): Boolean {
-        return try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://pedalnexo.com.br" + path)))
-            true
-        } catch (_: ActivityNotFoundException) { false }
+    override fun onResume() {
+        super.onResume()
+        precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (precise) permissionDenied = false
+        // O sistema encerrou o serviço no meio do pedal: volta a gravar assim que a pessoa abre o app.
+        if (precise && active && !RideLive.serviceRunning) startRide()
     }
+    private fun command(action: String) {
+        // Sem permissão o serviço não pode ir para primeiro plano, mas finalizar precisa funcionar sempre.
+        if (action == "resume" && !precise) return requestRide()
+        try { startService(Intent(this, RideService::class.java).setAction(action)) }
+        catch (_: IllegalStateException) { status = "Não foi possível concluir. Tente novamente." }
+    }
+    private fun open(intent: Intent): Boolean = try { startActivity(intent); true } catch (_: ActivityNotFoundException) { false }
+    private fun openPortal(path: String): Boolean = open(Intent(Intent.ACTION_VIEW, Uri.parse("https://pedalnexo.com.br$path")))
     private fun requestRide() {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startRide()
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -108,8 +130,7 @@ internal fun searchDestinations(query: String): List<PortalDestination> {
 }
 
 @Composable
-private fun PedalShell(active: Boolean, meters: Double, total: Double, status: String, rides: List<RideSummary>,
-    onStart: () -> Unit, onFinish: () -> Unit, openPortal: (String) -> Boolean) {
+private fun PedalShell(ride: RideState, actions: RideActions, total: Double, openPortal: (String) -> Boolean) {
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var query by rememberSaveable { mutableStateOf("") }
     var portalError by rememberSaveable { mutableStateOf(false) }
@@ -121,16 +142,17 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                 PedalTab.entries.forEach { item ->
                     NavigationBarItem(selected = tab == item.name,
                         onClick = { tab = item.name; portalError = false },
-                        icon = { Text(when (item) {
-                            PedalTab.HOME -> "⌂"; PedalTab.EXPLORE -> "⌕"
-                            PedalTab.RIDE -> "▶"; PedalTab.GARAGE -> "◇"
-                        }, style = MaterialTheme.typography.titleLarge) },
+                        icon = { Icon(when (item) {
+                            PedalTab.HOME -> Icons.Filled.Home; PedalTab.EXPLORE -> Icons.Filled.Search
+                            PedalTab.RIDE -> Icons.Filled.PlayArrow; PedalTab.GARAGE -> Icons.Filled.Build
+                        }, null) },
                         label = { Text(item.label) })
                 }
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
+        if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding)) { RideTab(ride, actions) }
+        else Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("PedalNexo", color = MaterialTheme.colorScheme.primary,
@@ -160,7 +182,7 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                     }
                     Text("Bora pedalar?", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     Button(onClick = { tab = PedalTab.RIDE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (active) "Ver pedal em andamento" else "Registrar pedal")
+                        Text(if (ride.active) "Ver pedal em andamento" else "Registrar pedal")
                     }
                     MetricCard("Minha garagem · quilometragem local", total, "Ver minha garagem") { tab = PedalTab.GARAGE.name }
                     Text("Explore o ciclismo", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -179,20 +201,7 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                         TextButton(onClick = { query = "" }) { Text("Limpar busca") }
                     } else results.forEach { DestinationCard(it, open) }
                 }
-                PedalTab.RIDE -> {
-                    Text("Seu pedal", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-                    Text(status)
-                    MetricCard("Distância registrada", meters)
-                    if (active) {
-                        Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Finalizar pedal") }
-                        OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Retomar registro") }
-                    } else Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Iniciar pedal com GPS") }
-                    Text("O registro usa a localização precisa e continua com a tela bloqueada. O trajeto fica só neste aparelho: mapa e sincronização com a conta ainda não estão disponíveis.")
-                    if (rides.isNotEmpty()) {
-                        Text("Pedaladas neste aparelho", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                        rides.take(30).forEach { RideCard(it) }
-                    }
-                }
+                PedalTab.RIDE -> Unit
                 PedalTab.GARAGE -> {
                     Text("Minha garagem", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                     MetricCard("Bike local · distância acumulada", total)
@@ -201,16 +210,6 @@ private fun PedalShell(active: Boolean, meters: Double, total: Double, status: S
                     Text("Cadastro de várias bikes, fotos e manutenção integrada ainda não disponíveis no app.")
                 }
             }
-        }
-    }
-}
-@Composable
-private fun RideCard(ride: RideSummary) {
-    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(java.text.SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale("pt", "BR")).format(java.util.Date(ride.startedAt)),
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("%.2f km · %s · média %.1f km/h".format(ride.meters / 1000, formatDuration(ride.seconds), ride.averageKmh))
         }
     }
 }
