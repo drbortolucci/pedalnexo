@@ -61,6 +61,7 @@ PY
   adb shell input tap $xy
   sleep 1
 }
+fechar_teclado() { sleep 1; if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent 4; sleep 1; fi; }
 # Cerca de 20 m por ponto, com altitude e velocidade (19,4 nós = 36 km/h).
 ponto() { adb emu geo fix "$(python3 -c "print(f'{-46.6590 + ($1%7)*0.00004:.6f}')")" "$(python3 -c "print(f'{-23.5845 - $1*0.00018:.6f}')")" "$((600 + $1 * 2))" 8 19.4 >/dev/null; sleep 2; }
 # Durante o pedal o relógio muda a cada segundo e o uiautomator não consegue ler a tela: só a imagem.
@@ -73,7 +74,7 @@ tap_label Explorar
 capture explore
 tap_label 'Buscar serviços'
 adb shell input text oficinas
-adb shell input keyevent 111
+fechar_teclado
 capture search
 # Garagem: cadastro e bike escolhida no pedal.
 tap_label Garagem
@@ -81,10 +82,10 @@ capture garagem-vazia
 tap_label 'Adicionar bicicleta'
 tap_label 'Como você chama a bike'
 adb shell input text Teste
-adb shell input keyevent 111; sleep 1
+fechar_teclado
 tap_label 'Quilometragem hoje'
 adb shell input text 199.5
-adb shell input keyevent 111; sleep 1
+fechar_teclado
 capture garagem-nova
 tap_label 'Salvar bicicleta'
 capture garagem-bike

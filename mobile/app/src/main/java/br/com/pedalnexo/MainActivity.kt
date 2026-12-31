@@ -166,9 +166,9 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
             }
         }
     ) { padding ->
-        if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding)) { RideTab(ride, actions) }
-        else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding)) { GarageTab(ride.bikes, ride.rides, garage) { } }
-        else Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
+        if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { RideTab(ride, actions) }
+        else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { GarageTab(ride.bikes, ride.rides, garage) { } }
+        else Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("PedalNexo", color = MaterialTheme.colorScheme.primary,
