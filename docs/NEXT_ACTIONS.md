@@ -6,7 +6,8 @@ Atualizado em 31/12/2026.
 - Pronto: mapa, pausa e métricas; garagem com várias bikes, foto e cuidados; login e sincronização; revista dentro do app. Paridade em `docs/PARIDADE.md`.
 - Mudou `content/artigos.ts`? Rode `npm run revista:app`; um teste cobra. Tema novo com desenho novo exige também o `.webp` em `mobile/app/src/main/assets/revista/`.
 - Telas por SHA na branch `evidencias/android`, publicadas pelo CI.
-- Falta: aparelho físico, fotos na conta, desafios, trilhas e agenda dentro do app, assinatura e ficha da loja.
+- Também pronto: foto da bike na conta, desafios pessoais do mês, trilhas, agenda, grupos e oficinas dentro do app. `content/referencias.ts` também entra em `npm run revista:app`.
+- Falta: aparelho físico, limpeza das fotos ao apagar a conta, assinatura e ficha da loja. Desafios em grupo, seguidores e ranking ficam para depois do lançamento, salvo decisão do fundador.
 
 ## Integração P0 (30/12/2026, branch `claude/integracao-p0`, PR #20, draft)
 - Reúne #12, #16, #18, #19 e a especificação de marketing. Não fazer merge: a `main` publica em produção.

@@ -12,11 +12,11 @@ Conferida pelo código da branch `claude/android-mapa` em 31/12/2026. Nada foi h
 | Mapa do percurso | Parcial: desenho sem mapa de fundo | Implementada sem homologação | sim |
 | Sincronizar pedaladas | Bloqueada: tabela não aplicada em produção | Implementada sem homologação: 17 verificações ponta a ponta em Supabase local | sim |
 | Várias bicicletas | Implementada sem homologação | Implementada sem homologação | sim |
-| Fotos da bicicleta na garagem | Ausente | Parcial: uma foto, só no aparelho | sim |
+| Foto da bicicleta na garagem | Bloqueada: armazenamento não aplicado em produção; tela não testada com conta | Implementada sem homologação: uma foto por bike, na conta | sim |
 | Manutenção e alertas por quilometragem | Implementada sem homologação | Implementada sem homologação: aviso na tela, sem notificação | sim |
-| Trilhas, grupos, eventos | Implementada sem homologação, sem registros em 30/12 | Parcial: link | sim |
-| Desafios | Ausente | Ausente | sim |
-| Oficinas e busca regional | Implementada sem homologação | Parcial: link | sim |
+| Trilhas, grupos, eventos | Implementada sem homologação, sem registros em 30/12 | Implementada sem homologação: consulta no app, cadastro no site | sim |
+| Desafios | Parcial: pessoais do mês, sem convite nem ranking | Parcial: pessoais do mês, sem convite nem ranking | sim |
+| Oficinas e busca regional | Implementada sem homologação | Parcial: oficinas publicadas; busca regional no site | sim |
 | Loja, usadas, achar bike, aluguel, proteção | Implementada sem homologação | Parcial: link | não |
 | Furtos, comunidade, calculadoras, radar | Implementada sem homologação | Ausente | não |
 | Parceiros e Founders | Implementada sem homologação | Ausente | não |

@@ -198,7 +198,7 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
         else if (reading != null && tab == PedalTab.HOME.name) Box(Modifier.fillMaxSize().padding(padding)) { ArticlePage(reading, articles, { article = null }) { article = it } }
         else if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { RideTab(ride, actions) }
         else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { GarageTab(ride.bikes, ride.rides, garage) { OutlinedButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para sincronizar" else "Conta e sincronização") } } }
-        else Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        else Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(key(tab) { rememberScrollState() }).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("PedalNexo", color = MaterialTheme.colorScheme.primary,

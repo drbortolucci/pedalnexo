@@ -31,6 +31,13 @@ Não é somada no banco. `kmAtual` (`lib/pedaladas.ts`) = leitura do odômetro (
 - Entrar e sair ficam bloqueados durante o pedal.
 - Sincroniza ao entrar, ao finalizar, ao mudar a garagem, ao abrir o app (a cada 5 minutos) e pelo botão. Não sincroniza com o app fechado.
 
+## Foto da bike
+- Armazenamento privado `garagem`, migração `20261231130000_fotos_da_garagem.sql`. Aplicada na homologação em 31/12/2026, **não em produção**.
+- `dados.fotoEm` guarda a data da foto. O arquivo fica em `<usuário>/<bike>/<dígitos de fotoEm>`: versão nova tem nome novo, então dois aparelhos nunca trocam uma foto pela outra.
+- O arquivo sobe por último no Android, e a bike continua sincronizada se a foto falhar. Até 1 MB, 1600 px, sem metadados da câmera, até 10 versões por bike. As antigas são apagadas após o envio.
+- **Pendente:** apagar a conta não apaga os arquivos sozinho. Antes de produção, incluir `garagem` na rotina `fotos_sem_uso`.
+- `pode_guardar_foto` aparece no consultor de segurança por ser SECURITY DEFINER. É esperado: só responde sobre a própria conta.
+
 ## Privacidade
 O trajeto mostra onde a pessoa mora. Só o dono lê, não há acesso pelo painel do fundador, e apagar a conta apaga tudo.
 
