@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,9 +37,10 @@ import kotlinx.coroutines.delay
 import org.maplibre.android.geometry.LatLng
 
 internal data class RideState(val active: Boolean, val paused: Boolean, val meters: Double, val status: String,
-    val precise: Boolean, val permissionDenied: Boolean, val rides: List<RideSummary>, val seconds: () -> Long)
+    val precise: Boolean, val permissionDenied: Boolean, val rides: List<RideSummary>, val bikes: List<Bike>, val bikeId: String?, val seconds: () -> Long)
 internal class RideActions(val start: () -> Unit, val pause: () -> Unit, val resume: () -> Unit, val finish: () -> Unit,
-    val appSettings: () -> Unit, val gpsSettings: () -> Unit, val credits: () -> Unit, val track: (String) -> List<TrackPoint>)
+    val appSettings: () -> Unit, val gpsSettings: () -> Unit, val credits: () -> Unit, val track: (String) -> List<TrackPoint>,
+    val chooseBike: (String?) -> Unit, val linkBike: (String, String?) -> Unit)
 
 /** Aba Pedal: mapa ao vivo, histórico e pedal terminado. */
 @Composable
@@ -53,7 +55,7 @@ internal fun RideTab(state: RideState, actions: RideActions) {
     BackHandler(screen != "mapa") { screen = if (screen == "historico") "mapa" else "historico" }
     when {
         screen == "historico" -> RideHistory(state.rides, { screen = "mapa" }) { screen = it }
-        ride != null -> RideDetail(ride, actions) { screen = "historico" }
+        ride != null -> RideDetail(ride, state.bikes, actions) { screen = "historico" }
         else -> LiveRide(state, actions) { screen = "historico" }
     }
 }
@@ -103,6 +105,7 @@ private fun LiveRide(state: RideState, actions: RideActions, openHistory: () -> 
                     Metric("Média", if (state.active && seconds > 0) RideMetrics.kmh(RideMetrics.averageKmh(state.meters, seconds)) else "–", "km/h", false, Modifier.weight(1f))
                     Metric("Subida", if (state.active && gain != null) String.format(PT_BR, "%.0f", gain) else "–", "m", false, Modifier.weight(.8f))
                 }
+                BikeChoice(state.bikes, state.bikeId, actions.chooseBike)
                 if (state.active) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(if (state.paused) actions.resume else actions.pause, Modifier.weight(1f).heightIn(min = 56.dp)) { Text(if (state.paused) "Continuar" else "Pausar") }
                     OutlinedButton({ confirm = true }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Finalizar") }
@@ -121,6 +124,21 @@ private fun LiveRide(state: RideState, actions: RideActions, openHistory: () -> 
         text = { Text("O percurso será salvo neste aparelho. Depois de finalizar, não dá para continuar a mesma gravação.") },
         confirmButton = { TextButton({ confirm = false; actions.finish() }) { Text("Salvar pedal") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Voltar") } })
+}
+
+/** Qual bike recebe a quilometragem. Some quando a garagem está vazia. */
+@Composable
+private fun BikeChoice(bikes: List<Bike>, selected: String?, choose: (String?) -> Unit) {
+    if (bikes.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    val name = bikes.firstOrNull { it.id == selected }?.name ?: "Nenhuma"
+    Box {
+        TextButton({ open = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("Bike: $name"); Icon(Icons.Filled.ArrowDropDown, null) }
+        DropdownMenu(open, { open = false }) {
+            bikes.forEach { b -> DropdownMenuItem({ Text(b.name) }, { open = false; choose(b.id) }) }
+            DropdownMenuItem({ Text("Nenhuma") }, { open = false; choose(null) })
+        }
+    }
 }
 
 @Composable
@@ -162,7 +180,7 @@ private fun RideHistory(rides: List<RideSummary>, back: () -> Unit, open: (Strin
 }
 
 @Composable
-private fun RideDetail(ride: RideSummary, actions: RideActions, back: () -> Unit) {
+private fun RideDetail(ride: RideSummary, bikes: List<Bike>, actions: RideActions, back: () -> Unit) {
     val points = remember(ride.id) { actions.track(ride.id) }
     val gain = remember(points) { RideMetrics.elevationGain(points) }
     val top = remember(points) { points.maxOfOrNull { it.speed } ?: 0f }
@@ -185,6 +203,7 @@ private fun RideDetail(ride: RideSummary, actions: RideActions, back: () -> Unit
                 Metric("Máxima", if (top > 0) RideMetrics.kmh(top * 3.6) else "–", "km/h", false, Modifier.weight(1f))
                 Metric("Subida", gain?.let { String.format(PT_BR, "%.0f", it) } ?: "–", "m", false, Modifier.weight(1f))
             }
+            BikeChoice(bikes, ride.bikeId) { actions.linkBike(ride.id, it) }
             Text("Subida estimada pela altitude do GPS. O percurso fica neste aparelho.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

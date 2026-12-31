@@ -8,7 +8,8 @@ import java.util.UUID
 
 internal data class TrackPoint(val lat: Double, val lon: Double, val second: Long, val speed: Float,
     val altitude: Double? = null, val segment: Int = 0)
-internal data class RideSummary(val id: String, val startedAt: Long, val seconds: Long, val meters: Double) {
+internal data class RideSummary(val id: String, val startedAt: Long, val seconds: Long, val meters: Double,
+    val bikeId: String? = null) {
     val averageKmh: Double get() = if (seconds > 0) meters / seconds * 3.6 else 0.0
 }
 internal fun formatDuration(seconds: Long): String =
@@ -46,8 +47,8 @@ internal class RideStore(private val dir: File) {
     }
 
     fun finish(id: String, startedAt: Long, endedAt: Long, meters: Double, updatedAt: Long = endedAt,
-        activeSeconds: Long = (endedAt - startedAt) / 1000): Boolean {
-        if (!valid(id) || !meters.isFinite() || meters < 0) return false
+        activeSeconds: Long = (endedAt - startedAt) / 1000, bikeId: String? = null): Boolean {
+        if (!valid(id) || (bikeId != null && !valid(bikeId)) || !meters.isFinite() || meters < 0) return false
         return try {
             // Paused time does not count, and the server refuses a duration longer than the period.
             val seconds = activeSeconds.coerceIn(0, maxOf(0, (endedAt - startedAt) / 1000))
@@ -55,14 +56,31 @@ internal class RideStore(private val dir: File) {
             val top = points.maxOfOrNull { it.speed }?.coerceIn(0f, 35f) ?: 0f
             val path = thin(points).joinToString(",") { String.format(Locale.ROOT, "[%.6f,%.6f,%d]", it.lat, it.lon, it.second) }
             val json = String.format(Locale.ROOT,
-                "{\"versao\":1,\"id\":\"%s\",\"origem\":\"android\",\"bicicleta_id\":null,\"inicio\":\"%s\",\"fim\":\"%s\"," +
+                "{\"versao\":1,\"id\":\"%s\",\"origem\":\"android\",\"bicicleta_id\":%s,\"inicio\":\"%s\",\"fim\":\"%s\"," +
                     "\"duracao_s\":%d,\"distancia_m\":%.1f,\"vel_max_ms\":%.2f,\"atualizado_em\":\"%s\",\"trajeto\":[%s]}",
-                id, Instant.ofEpochMilli(startedAt), Instant.ofEpochMilli(maxOf(startedAt, endedAt)),
+                id, bikeId?.let { "\"$it\"" } ?: "null", Instant.ofEpochMilli(startedAt), Instant.ofEpochMilli(maxOf(startedAt, endedAt)),
                 seconds, meters, top, Instant.ofEpochMilli(maxOf(startedAt, updatedAt)), path)
-            dir.mkdirs()
-            val temporary = File(dir, "$id.tmp")
-            temporary.outputStream().use { it.write(json.toByteArray()); it.fd.sync() }
-            temporary.renameTo(File(dir, "$id.json"))
+            write(id, json)
+        } catch (_: IOException) { false }
+    }
+    private fun write(id: String, json: String): Boolean {
+        dir.mkdirs()
+        val temporary = File(dir, "$id.tmp")
+        temporary.outputStream().use { it.write(json.toByteArray()); it.fd.sync() }
+        return temporary.renameTo(File(dir, "$id.json"))
+    }
+
+    /** Troca a bike de um pedal terminado. Vira uma versão nova, para a conta aceitar a mudança. */
+    fun setBike(id: String, bikeId: String?, now: Long): Boolean {
+        if (!valid(id) || (bikeId != null && !valid(bikeId))) return false
+        return try {
+            val text = File(dir, "$id.json").readText()
+            val cut = text.indexOf("\"trajeto\"")
+            if (cut < 0) return false
+            val head = text.substring(0, cut)
+                .replace(Regex("\"bicicleta_id\":(null|\"[^\"]*\")"), "\"bicicleta_id\":" + (bikeId?.let { "\"$it\"" } ?: "null"))
+                .replace(Regex("\"atualizado_em\":\"[^\"]*\""), "\"atualizado_em\":\"${Instant.ofEpochMilli(now)}\"")
+            write(id, head + text.substring(cut))
         } catch (_: IOException) { false }
     }
 
@@ -72,7 +90,7 @@ internal class RideStore(private val dir: File) {
             val head = file.readText().substringBefore("\"trajeto\"")
             fun field(name: String) = Regex("\"$name\":\"?([^\",}]+)").find(head)?.groupValues?.get(1)
             RideSummary(field("id")!!, Instant.parse(field("inicio")!!).toEpochMilli(),
-                field("duracao_s")!!.toLong(), field("distancia_m")!!.toDouble())
+                field("duracao_s")!!.toLong(), field("distancia_m")!!.toDouble(), field("bicicleta_id")?.takeIf(::valid))
         } catch (_: Exception) { null }
     }.sortedByDescending { it.startedAt }
 

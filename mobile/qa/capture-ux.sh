@@ -62,7 +62,7 @@ PY
   sleep 1
 }
 # Cerca de 20 m por ponto, com altitude e velocidade (19,4 nós = 36 km/h).
-ponto() { adb emu geo fix "$(python3 -c "print(f'{-45.9000 + ($1%7)*0.00004:.6f}')")" "$(python3 -c "print(f'{-23.3000 - $1*0.00018:.6f}')")" "$((600 + $1 * 2))" 8 19.4 >/dev/null; sleep 2; }
+ponto() { adb emu geo fix "$(python3 -c "print(f'{-46.6590 + ($1%7)*0.00004:.6f}')")" "$(python3 -c "print(f'{-23.5845 - $1*0.00018:.6f}')")" "$((600 + $1 * 2))" 8 19.4 >/dev/null; sleep 2; }
 # Durante o pedal o relógio muda a cada segundo e o uiautomator não consegue ler a tela: só a imagem.
 foto() { adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; echo "[$1] imagem"; }
 pref() { adb exec-out run-as "$pkg" cat shared_prefs/garage.xml | grep "name=\"$1\"" || true; }
@@ -75,12 +75,25 @@ tap_label 'Buscar serviços'
 adb shell input text oficinas
 adb shell input keyevent 111
 capture search
+# Garagem: cadastro e bike escolhida no pedal.
+tap_label Garagem
+capture garagem-vazia
+tap_label 'Adicionar bicicleta'
+tap_label 'Como você chama a bike'
+adb shell input text Teste
+adb shell input keyevent 111; sleep 1
+tap_label 'Quilometragem hoje'
+adb shell input text 199.5
+adb shell input keyevent 111; sleep 1
+capture garagem-nova
+tap_label 'Salvar bicicleta'
+capture garagem-bike
 # Sem permissão: a tela explica e o mapa abre mesmo assim.
 adb shell pm revoke "$pkg" android.permission.ACCESS_FINE_LOCATION; adb shell pm revoke "$pkg" android.permission.ACCESS_COARSE_LOCATION; sleep 2
 abrir; tap_label Pedal; sleep 6
 foto pedal-sem-permissao
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$pkg" "android.permission.$p"; done
-abrir; tap_label Início; tap_label Pedal
+adb shell am force-stop "$pkg"; abrir; tap_label Pedal
 for i in 1 1 1; do ponto "$i"; done
 sleep 12
 foto pedal-antes
@@ -130,7 +143,10 @@ capture pedal-terminado
 tap_label Voltar
 capture pedal-historico
 tap_label Garagem
-capture garage
+capture garagem-apos-pedal
+grep -qE '200,[0-9] km' "$out/garagem-apos-pedal.xml" || { echo 'A pedalada não somou na bike' >&2; exit 1; }
+tap_label Início
+capture home-com-garagem
 adb exec-out run-as "$pkg" sh -c 'cat files/rides/*.json' > "$out/pedalada-simulada.json"
 python3 - "$out/pedalada-simulada.json" <<'PY'
 import json, sys

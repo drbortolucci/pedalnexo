@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +34,9 @@ class MainActivity : ComponentActivity() {
     private var permissionDenied by mutableStateOf(false)
     private var active by mutableStateOf(false)
     private var meters by mutableStateOf(0.0)
-    private var total by mutableStateOf(0.0)
+    private var bikes by mutableStateOf(emptyList<Bike>())
+    private var bikeId by mutableStateOf<String?>(null)
+    private val garage by lazy { GarageStore(java.io.File(filesDir, "garage")) }
     private var rides by mutableStateOf(emptyList<RideSummary>())
     private val store by lazy { RideStore(java.io.File(filesDir, "rides")) }
     private var status by mutableStateOf("Pronto para pedalar")
@@ -53,29 +56,39 @@ class MainActivity : ComponentActivity() {
         paused = nowActive && prefs.getLong("pausedAt", 0) > 0
         if (nowActive) prefs.getString("rideId", null)?.let { RideLive.load(it, store) }
         meters = Double.fromBits(prefs.getLong("rideMeters", 0))
-        total = Double.fromBits(prefs.getLong("meters", 0))
+        bikeId = prefs.getString("bikeId", null)
         status = prefs.getString("status", "Pronto para pedalar") ?: "Pronto para pedalar"
     }
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Ícones escuros nas barras do sistema: o fundo do app é claro.
+        enableEdgeToEdge(androidx.activity.SystemBarStyle.light(0, 0), androidx.activity.SystemBarStyle.light(0, 0))
         super.onCreate(savedInstanceState)
+        bikes = garage.load()
         prefs.registerOnSharedPreferenceChangeListener(listener)
         refresh()
         rides = store.finished()
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(
-                primary = Color(0xFF0B6B46), onPrimary = Color.White,
-                secondary = Color(0xFF2F3437), background = Color(0xFFF8FAF9),
-                surface = Color.White, onSurface = Color(0xFF24292B),
-                surfaceVariant = Color(0xFFE9EDEC), onSurfaceVariant = Color(0xFF586064)
-            )) {
-                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides) { prefs.activeSeconds(System.currentTimeMillis()) },
+            PedalTheme {
+                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId) { prefs.activeSeconds(System.currentTimeMillis()) },
                     RideActions(::requestRide, { command("pause") }, { command("resume") }, { command("finish") },
                         { open(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) },
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
-                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, store::track),
-                    total, ::openPortal)
+                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, store::track,
+                        { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) rides = store.finished() }),
+                    GarageActions(::saveBike, ::removeBike, garage::photo), ::openPortal)
             }
         }
+    }
+    private fun saveBike(bike: Bike): Boolean {
+        val first = bikes.isEmpty()
+        bikes = garage.put(bike) ?: return false
+        if (first) prefs.edit().putString("bikeId", bike.id).apply()
+        return true
+    }
+    private fun removeBike(id: String): Boolean {
+        bikes = garage.remove(id) ?: return false
+        if (bikeId == id) prefs.edit().putString("bikeId", bikes.firstOrNull()?.id).apply()
+        return true
     }
     override fun onResume() {
         super.onResume()
@@ -132,7 +145,7 @@ internal fun searchDestinations(query: String): List<PortalDestination> {
 }
 
 @Composable
-private fun PedalShell(ride: RideState, actions: RideActions, total: Double, openPortal: (String) -> Boolean) {
+private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActions, openPortal: (String) -> Boolean) {
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var query by rememberSaveable { mutableStateOf("") }
     var portalError by rememberSaveable { mutableStateOf(false) }
@@ -154,6 +167,7 @@ private fun PedalShell(ride: RideState, actions: RideActions, total: Double, ope
         }
     ) { padding ->
         if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding)) { RideTab(ride, actions) }
+        else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding)) { GarageTab(ride.bikes, ride.rides, garage) { } }
         else Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -186,7 +200,15 @@ private fun PedalShell(ride: RideState, actions: RideActions, total: Double, ope
                     Button(onClick = { tab = PedalTab.RIDE.name }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(if (ride.active) "Ver pedal em andamento" else "Registrar pedal")
                     }
-                    MetricCard("Minha garagem · quilometragem local", total, "Ver minha garagem") { tab = PedalTab.GARAGE.name }
+                    val next = mostUrgent(ride.bikes, ride.rides)
+                    OutlinedCard({ tab = PedalTab.GARAGE.name }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Minha garagem", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            if (next == null) Text("Cadastre sua bike e receba avisos de manutenção pela quilometragem.")
+                            else { Text("${next.bike.name} · ${odometer(next.bike.kmNow(ride.rides))}"); CareLine(next.state) }
+                            Text(if (next == null) "Adicionar minha bike" else "Ver minha garagem", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                     Text("Explore o ciclismo", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     portalDestinations.filter { it.path in listOf("/trilhas", "/grupos", "/eventos") }.forEach { DestinationCard(it, open) }
                     Text("Quando precisar, encontre ajuda", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -204,24 +226,8 @@ private fun PedalShell(ride: RideState, actions: RideActions, total: Double, ope
                     } else results.forEach { DestinationCard(it, open) }
                 }
                 PedalTab.RIDE -> Unit
-                PedalTab.GARAGE -> {
-                    Text("Minha garagem", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-                    MetricCard("Bike local · distância acumulada", total)
-                    Text("Registro neste dispositivo. A garagem da conta ainda não está sincronizada.")
-                    Button(onClick = { open("/garagem") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Abrir garagem no site") }
-                    Text("Cadastro de várias bikes, fotos e manutenção integrada ainda não disponíveis no app.")
-                }
+                PedalTab.GARAGE -> Unit
             }
-        }
-    }
-}
-@Composable
-private fun MetricCard(label: String, meters: Double, action: String? = null, onAction: () -> Unit = {}) {
-    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium)
-            Text("%.2f km".format(meters / 1000), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-            if (action != null) TextButton(onClick = onAction) { Text(action) }
         }
     }
 }

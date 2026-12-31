@@ -30,7 +30,8 @@ class RideService : Service(), LocationListener {
                 val startedAt = prefs.getLong("startedAt", 0)
                 val now = System.currentTimeMillis()
                 if (rideId != null && startedAt > 0 &&
-                    !store.finish(rideId, startedAt, now, ride, activeSeconds = prefs.activeSeconds(now))) {
+                    !store.finish(rideId, startedAt, now, ride, activeSeconds = prefs.activeSeconds(now),
+                        bikeId = prefs.getString("bikeId", null))) {
                     prefs.edit().putString("status", "Falha ao salvar. Tente finalizar novamente.").commit()
                     return START_NOT_STICKY
                 }

@@ -131,7 +131,7 @@ internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolea
         view.post {
             if (map == null) return@post
             if (distinct.size < 2) m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(distinct[0].lat, distinct[0].lon), 16.0))
-            else m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(distinct.map { LatLng(it.lat, it.lon) }).build(), 90))
+            else m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(distinct.map { LatLng(it.lat, it.lon) }).build(), 140))
         }
     }
     Box(modifier) {
