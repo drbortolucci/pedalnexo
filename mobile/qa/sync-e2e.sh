@@ -8,7 +8,14 @@ mkdir -p "$out"
 trap 'adb logcat -d -t 2000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
 source "$(dirname "$0")/comum.sh"
 sql() { psql "$DB_URL" -qtAc "$1"; }
-igual() { if [ "$2" != "$3" ]; then echo "FALHA $1: esperado '$3', veio '$2'" >&2; foto falha; exit 1; fi; echo "OK $1: $2"; }
+igual() { if [ "$2" != "$3" ]; then echo "FALHA $1: esperado '$3', veio '$2'" >&2; diagnostico; exit 1; fi; echo "OK $1: $2"; }
+diagnostico() {
+  sql "select 'FALHA linha: ' || concat_ws(' ', usuario_id, bicicleta_id, distancia_m, duracao_s, jsonb_array_length(trajeto), excluida) from public.pedaladas" >&2
+  dump && echo "FALHA tela: $(textos "$out/current.xml")" >&2
+  adb exec-out run-as "$pkg" sh -c 'ls files files/rides files/contas/*/rides; cat files/contas/*/sync.json; head -c 400 files/contas/*/rides/*.json' 2>&1 | sed 's/^/FALHA app: /' >&2
+  adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -20 | sed 's/^/FALHA log: /' >&2
+  foto falha
+}
 esperar_sql() { for _ in $(seq 1 20); do [ "$(sql "$2")" = "$3" ] && break; sleep 2; done; igual "$1" "$(sql "$2")" "$3"; }
 senha="$(openssl rand -hex 12)"; echo "::add-mask::$senha"
 criar() { curl -fsS "$api/auth/v1/admin/users" -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$senha\",\"email_confirm\":true}" | jq -r .id; }
