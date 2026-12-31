@@ -11,8 +11,11 @@ android {
     if (!chave.isNullOrEmpty()) signingConfigs.create("envio") {
         storeFile = file(chave); storePassword = System.getenv("CHAVE_ENVIO_SENHA"); keyAlias = "envio"; keyPassword = System.getenv("CHAVE_ENVIO_SENHA")
     }
+    // Chave pública de teste, como a debug.keystore padrão: só serve para um APK de teste atualizar o outro sem apagar os dados.
+    signingConfigs.getByName("debug") { storeFile = file("teste.p12"); storeType = "PKCS12"; storePassword = "android"; keyAlias = "teste"; keyPassword = "android" }
     buildTypes {
         debug {
+            versionNameSuffix = "-teste"
             buildConfigField("String", "SUPABASE_URL", supabase("supabaseUrl", "https://uwukaxpicphbjqfyavvf.supabase.co"))
             buildConfigField("String", "SUPABASE_KEY", supabase("supabaseKey", "sb_publishable_ncntOB31gXXFiWKhcm5cQA_7jhOe_nd"))
             buildConfigField("boolean", "TEST_ENVIRONMENT", "true")
