@@ -13,6 +13,7 @@ const T = `## O que guardamos
 - **Fotos:** são reduzidas no seu aparelho antes do envio, e a localização gravada pela câmera é descartada.
 - **Visitas:** contamos quantas vezes cada página foi aberta, sem cookie de rastreamento e sem identificar você.
 - **Localização:** só se você tocar no botão e permitir. Arredondamos a posição para cerca de 1 km, usamos para calcular a distância das lojas e não guardamos.
+- **Aplicativo:** o percurso do pedal é gravado só depois que você toca em iniciar, inclusive com a tela apagada, até você pausar ou finalizar. Sem conta, fica só no aparelho. Com conta, vai para o nosso banco e só você tem acesso. As fotos das bikes na garagem ficam no aparelho.
 - **Proteção contra abuso:** ao enviar um formulário, guardamos por até dois dias um código derivado do seu endereço de internet.
 
 ## O que fica público
@@ -23,7 +24,7 @@ Na comunidade, apelido, cidade, estado, textos e fotos são públicos e podem ap
 
 ## Com quem compartilhamos
 
-Nossos dados ficam no Supabase, em São Paulo, e o site é hospedado na Vercel. Ao pedir um orçamento, os dados do pedido vão para a oficina escolhida. Não vendemos dados. Dados para seguradoras só são enviados com uma nova autorização sua.
+Nossos dados ficam no Supabase, em São Paulo, e o site é hospedado na Vercel. Ao pedir um orçamento, os dados do pedido vão para a oficina escolhida. No aplicativo, o mapa vem do OpenFreeMap: para desenhá-lo, o aparelho pede a esse serviço a região que está na tela. O percurso gravado não é enviado a ele. Não vendemos dados. Dados para seguradoras só são enviados com uma nova autorização sua.
 
 ## Por quanto tempo
 

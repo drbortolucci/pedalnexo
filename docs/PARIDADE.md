@@ -1,19 +1,19 @@
 # Paridade Web e Android
 
-Conferida pelo código da branch `claude/integracao-p0` em 30/12/2026. Nada foi homologado por pessoa independente, então nenhuma linha está como "implementada e testada". "Link" quer dizer que o aplicativo só abre o site no navegador.
+Conferida pelo código da branch `claude/android-mapa` em 31/12/2026. Nada foi homologado por pessoa independente, então nenhuma linha está como "implementada e testada". "Link" quer dizer que o aplicativo só abre o site no navegador.
 
 | Funcionalidade | Web | Android | P0 |
 |---|---|---|---|
-| Home editorial | Implementada sem homologação | Implementada sem homologação (uma matéria fixa) | sim |
-| Ler matéria | Implementada sem homologação | Parcial: link | sim |
-| Entrar na conta | Bloqueada: SMTP a confirmar | Ausente (link) | sim |
+| Home editorial | Implementada sem homologação | Implementada sem homologação | sim |
+| Ler matéria | Implementada sem homologação | Implementada sem homologação: abre sem internet, atualiza com o app | sim |
+| Entrar na conta | Bloqueada: SMTP a confirmar | Implementada sem homologação: criar conta abre o site | sim |
 | Registrar pedal com GPS | Não se aplica | Implementada sem homologação: falta aparelho físico | sim |
-| Histórico de pedaladas | Bloqueada: tabela não aplicada | Parcial: só neste aparelho | sim |
-| Mapa do percurso | Ausente (GPX abre em Trilhas) | Ausente (o trajeto já é gravado) | sim |
-| Sincronizar pedaladas | Bloqueada: falta homologação | Ausente: formato pronto, sem login nem envio | sim |
-| Várias bicicletas | Implementada sem homologação | Ausente | sim |
-| Fotos da bicicleta na garagem | Ausente | Ausente | sim |
-| Manutenção e alertas por quilometragem | Implementada sem homologação | Ausente | sim |
+| Histórico de pedaladas | Bloqueada: tabela não aplicada | Implementada sem homologação | sim |
+| Mapa do percurso | Parcial: desenho sem mapa de fundo | Implementada sem homologação | sim |
+| Sincronizar pedaladas | Bloqueada: tabela não aplicada em produção | Implementada sem homologação: 17 verificações ponta a ponta em Supabase local | sim |
+| Várias bicicletas | Implementada sem homologação | Implementada sem homologação | sim |
+| Fotos da bicicleta na garagem | Ausente | Parcial: uma foto, só no aparelho | sim |
+| Manutenção e alertas por quilometragem | Implementada sem homologação | Implementada sem homologação: aviso na tela, sem notificação | sim |
 | Trilhas, grupos, eventos | Implementada sem homologação, sem registros em 30/12 | Parcial: link | sim |
 | Desafios | Ausente | Ausente | sim |
 | Oficinas e busca regional | Implementada sem homologação | Parcial: link | sim |

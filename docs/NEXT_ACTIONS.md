@@ -1,6 +1,12 @@
 # Próximas ações
 
-Atualizado em 30/12/2026.
+Atualizado em 31/12/2026.
+
+## Android completo (31/12/2026, branch `claude/android-mapa`, PR #21, draft)
+- Pronto: mapa, pausa e métricas; garagem com várias bikes, foto e cuidados; login e sincronização; revista dentro do app. Paridade em `docs/PARIDADE.md`.
+- Mudou `content/artigos.ts`? Rode `npm run revista:app`; um teste cobra. Tema novo com desenho novo exige também o `.webp` em `mobile/app/src/main/assets/revista/`.
+- Telas por SHA na branch `evidencias/android`, publicadas pelo CI.
+- Falta: aparelho físico, fotos na conta, desafios, trilhas e agenda dentro do app, assinatura e ficha da loja.
 
 ## Integração P0 (30/12/2026, branch `claude/integracao-p0`, PR #20, draft)
 - Reúne #12, #16, #18, #19 e a especificação de marketing. Não fazer merge: a `main` publica em produção.
