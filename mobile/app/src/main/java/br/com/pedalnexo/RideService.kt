@@ -15,6 +15,8 @@ class RideService : Service(), LocationListener {
     private var last: Location? = null
     private var tracking = false
     private var segment = -1
+    private val guard = JumpGuard()
+    private var jump: Location? = null
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
@@ -137,7 +139,22 @@ class RideService : Service(), LocationListener {
         val distance = previous.distanceTo(location)
         val speed = speedOf(location, previous)
         RideLive.moved(location, speed)
-        when (RideFilter.decide(seconds, distance, previous.accuracy, location.accuracy)) {
+        val decision = RideFilter.decide(seconds, distance, previous.accuracy, location.accuracy)
+        if (decision != SegmentDecision.JUMP) { guard.clear(); jump = null }
+        when (decision) {
+            SegmentDecision.JUMP -> {
+                val before = jump
+                val gap = if (before == null) 0.0 else (location.elapsedRealtimeNanos - before.elapsedRealtimeNanos) / 1e9
+                jump = location
+                if (!guard.jumped(before != null && gap > 0 && gap <= 60 && before.distanceTo(location) / gap <= RideFilter.MAX_SPEED)) return
+                guard.clear(); jump = null
+                // Nada foi percorrido desde o ponto errado: ele sai do percurso.
+                val id = prefs.getString("rideId", null)
+                if (id != null && prefs.getLong("rideMeters", 0) == 0L && store.track(id).size <= 1) { store.delete(id); RideLive.clear(); segment = -1 }
+                last = location
+                record(location, speed, true)
+                return
+            }
             SegmentDecision.IGNORE -> return
             SegmentDecision.RESET -> {
                 last = location
