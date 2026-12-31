@@ -30,11 +30,11 @@ internal fun BikeDrawing(modifier: Modifier) = Canvas(modifier) {
     val x = size.width / 2 - 180 * u
     val y = size.height / 2 + 75 * u
     fun p(a: Float, b: Float) = Offset(x + a * u, y + b * u)
-    fun line(color: Color, width: Float, vararg points: Offset) = drawPath(Path().apply { moveTo(points[0].x, points[0].y); points.drop(1).forEach { lineTo(it.x, it.y) } }, color, style = Stroke(width * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    fun line(color: Color, width: Float, vararg xy: Float) = drawPath(Path().apply { for (i in xy.indices step 2) p(xy[i], xy[i + 1]).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }, color, style = Stroke(width * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     val light = Color(0xFFF8FAF9)
     for (c in listOf(0f, 360f)) { drawCircle(light, 110 * u, p(c, 0f), style = Stroke(13 * u)); drawCircle(light, 9 * u, p(c, 0f)) }
     val red = Color(0xFFF6C516)
-    line(red, 15f, p(0f, 0f), p(150f, 12f), p(110f, -168f), p(0f, 0f)); line(red, 15f, p(110f, -168f), p(291f, -182f)); line(red, 15f, p(150f, 12f), p(303f, -140f)); line(red, 15f, p(289f, -190f), p(306f, -132f), p(360f, 0f))
-    line(light, 11f, p(110f, -168f), p(102f, -200f)); line(light, 17f, p(70f, -204f), p(138f, -204f)); line(light, 11f, p(289f, -190f), p(284f, -214f), p(334f, -216f), p(346f, -190f), p(320f, -166f))
+    line(red, 15f, 0f, 0f, 150f, 12f, 110f, -168f, 0f, 0f); line(red, 15f, 110f, -168f, 291f, -182f); line(red, 15f, 150f, 12f, 303f, -140f); line(red, 15f, 289f, -190f, 306f, -132f, 360f, 0f)
+    line(light, 11f, 110f, -168f, 102f, -200f); line(light, 17f, 70f, -204f, 138f, -204f); line(light, 11f, 289f, -190f, 284f, -214f, 334f, -216f, 346f, -190f, 320f, -166f)
     drawCircle(light, 28 * u, p(150f, 12f), style = Stroke(8 * u))
 }
