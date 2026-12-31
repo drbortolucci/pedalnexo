@@ -87,8 +87,9 @@ internal class GarageStore(private val dir: File) {
         temporary.renameTo(file)
     } catch (_: IOException) { false }
 
-    fun put(bike: Bike): List<Bike>? { val all = load(); val list = if (all.any { it.id == bike.id }) all.map { if (it.id == bike.id) bike else it } else all + bike; return if (save(list)) list else null }
-    fun remove(id: String): List<Bike>? { val list = load().filter { it.id != id }; return if (save(list)) list.also { photo(id).delete() } else null }
+    @Synchronized fun putIfNewer(bike: Bike): Boolean { val mine = load().firstOrNull { it.id == bike.id }; return (mine == null || bike.updatedAt > mine.updatedAt) && put(bike) != null }
+    @Synchronized fun put(bike: Bike): List<Bike>? { val all = load(); val list = if (all.any { it.id == bike.id }) all.map { if (it.id == bike.id) bike else it } else all + bike; return if (save(list)) list else null }
+    @Synchronized fun remove(id: String): List<Bike>? { val list = load().filter { it.id != id }; return if (save(list)) list.also { photo(id).delete() } else null }
     fun photo(id: String) = File(dir, "$id.jpg")
 }
 

@@ -36,9 +36,17 @@ class MainActivity : ComponentActivity() {
     private var meters by mutableStateOf(0.0)
     private var bikes by mutableStateOf(emptyList<Bike>())
     private var bikeId by mutableStateOf<String?>(null)
-    private val garage by lazy { GarageStore(java.io.File(filesDir, "garage")) }
+    private val account by lazy { Account(getSharedPreferences("account", MODE_PRIVATE), filesDir, ::reload) }
+    private val garage get() = account.space.garage
     private var rides by mutableStateOf(emptyList<RideSummary>())
-    private val store by lazy { RideStore(java.io.File(filesDir, "rides")) }
+    private val store get() = account.space.rides
+    private fun reload() {
+        bikes = garage.load(); rides = store.finished()
+        // O serviço grava na pasta de quem está na conta.
+        val root = account.space.root.path
+        val bike = prefs.getString("bikeId", null).takeIf { id -> bikes.any { it.id == id } } ?: bikes.firstOrNull()?.id.takeIf { bikes.size == 1 }
+        if (root != prefs.getString("root", null) || bike != prefs.getString("bikeId", null)) prefs.edit().putString("root", root).putString("bikeId", bike).apply()
+    }
     private var status by mutableStateOf("Pronto para pedalar")
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -51,7 +59,7 @@ class MainActivity : ComponentActivity() {
         precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val nowActive = prefs.getBoolean("active", false)
         // A lista vem antes: a tela abre o pedal recém-terminado.
-        if (wasActive && !nowActive) rides = store.finished()
+        if (wasActive && !nowActive) { rides = store.finished(); account.sync(true) }
         active = nowActive
         paused = nowActive && prefs.getLong("pausedAt", 0) > 0
         if (nowActive) prefs.getString("rideId", null)?.let { RideLive.load(it, store) }
@@ -63,19 +71,18 @@ class MainActivity : ComponentActivity() {
         // Ícones escuros nas barras do sistema: o fundo do app é claro.
         enableEdgeToEdge(androidx.activity.SystemBarStyle.light(0, 0), androidx.activity.SystemBarStyle.light(0, 0))
         super.onCreate(savedInstanceState)
-        bikes = garage.load()
+        reload()
         prefs.registerOnSharedPreferenceChangeListener(listener)
         refresh()
-        rides = store.finished()
         setContent {
             PedalTheme {
                 PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId) { prefs.activeSeconds(System.currentTimeMillis()) },
                     RideActions(::requestRide, { command("pause") }, { command("resume") }, { command("finish") },
                         { open(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) },
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
-                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, store::track,
-                        { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) rides = store.finished() }),
-                    GarageActions(::saveBike, ::removeBike, garage::photo), ::openPortal)
+                        { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, { store.track(it) },
+                        { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } }),
+                    GarageActions(::saveBike, ::removeBike, { garage.photo(it) }), account, ::openPortal)
             }
         }
     }
@@ -83,16 +90,19 @@ class MainActivity : ComponentActivity() {
         val first = bikes.isEmpty()
         bikes = garage.put(bike) ?: return false
         if (first) prefs.edit().putString("bikeId", bike.id).apply()
+        account.sync(true)
         return true
     }
     private fun removeBike(id: String): Boolean {
         bikes = garage.remove(id) ?: return false
         if (bikeId == id) prefs.edit().putString("bikeId", bikes.firstOrNull()?.id).apply()
+        account.sync(true)
         return true
     }
     override fun onResume() {
         super.onResume()
         refresh()
+        account.sync()
         if (precise) permissionDenied = false
         // O sistema encerrou o serviço no meio do pedal: volta a gravar assim que a pessoa abre o app.
         if (precise && active && !paused && !RideLive.serviceRunning) startRide()
@@ -145,18 +155,20 @@ internal fun searchDestinations(query: String): List<PortalDestination> {
 }
 
 @Composable
-private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActions, openPortal: (String) -> Boolean) {
+private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActions, account: Account, openPortal: (String) -> Boolean) {
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var query by rememberSaveable { mutableStateOf("") }
     var portalError by rememberSaveable { mutableStateOf(false) }
+    var accountOpen by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(accountOpen) { accountOpen = false }
     val open: (String) -> Unit = { portalError = !openPortal(it) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 PedalTab.entries.forEach { item ->
-                    NavigationBarItem(selected = tab == item.name,
-                        onClick = { tab = item.name; portalError = false },
+                    NavigationBarItem(selected = !accountOpen && tab == item.name,
+                        onClick = { tab = item.name; portalError = false; accountOpen = false },
                         icon = { Icon(when (item) {
                             PedalTab.HOME -> Icons.Filled.Home; PedalTab.EXPLORE -> Icons.Filled.Search
                             PedalTab.RIDE -> Icons.Filled.PlayArrow; PedalTab.GARAGE -> Icons.Filled.Build
@@ -166,14 +178,15 @@ private fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActi
             }
         }
     ) { padding ->
-        if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { RideTab(ride, actions) }
-        else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { GarageTab(ride.bikes, ride.rides, garage) { } }
+        if (accountOpen) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { AccountPage(account, ride.active, { accountOpen = false }) { open("/entrar") } }
+        else if (tab == PedalTab.RIDE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { RideTab(ride, actions) }
+        else if (tab == PedalTab.GARAGE.name) Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { GarageTab(ride.bikes, ride.rides, garage) { OutlinedButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para sincronizar" else "Conta e sincronização") } } }
         else Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("PedalNexo", color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-                TextButton(onClick = { open("/entrar") }) { Text("Conta no site") }
+                TextButton(onClick = { accountOpen = true }) { Text(if (account.email == null) "Entrar" else "Minha conta") }
             }
             if (portalError) Text("Não foi possível abrir o navegador. Tente novamente.",
                 color = MaterialTheme.colorScheme.error)

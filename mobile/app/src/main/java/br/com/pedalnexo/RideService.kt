@@ -10,7 +10,8 @@ import android.os.*
 class RideService : Service(), LocationListener {
     private val prefs by lazy { getSharedPreferences("garage", MODE_PRIVATE) }
     private val manager by lazy { getSystemService(LocationManager::class.java) }
-    private val store by lazy { RideStore(java.io.File(filesDir, "rides")) }
+    /** A tela informa a pasta de quem está na conta; entrar e sair ficam bloqueados durante o pedal. */
+    private val store get() = RideStore(java.io.File(prefs.getString("root", null) ?: filesDir.path, "rides"))
     private var last: Location? = null
     private var tracking = false
     private var segment = -1

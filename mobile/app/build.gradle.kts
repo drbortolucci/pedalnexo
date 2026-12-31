@@ -3,7 +3,21 @@ android {
     namespace = "br.com.pedalnexo"
     compileSdk = 35
     defaultConfig { applicationId = "br.com.pedalnexo"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    // Teste aponta para a homologação. A versão final só ganha endereço por propriedade, depois da aprovação do fundador.
+    fun supabase(name: String, fallback: String) = "\"${providers.gradleProperty(name).orNull ?: fallback}\""
+    buildTypes {
+        debug {
+            buildConfigField("String", "SUPABASE_URL", supabase("supabaseUrl", "https://uwukaxpicphbjqfyavvf.supabase.co"))
+            buildConfigField("String", "SUPABASE_KEY", supabase("supabaseKey", "sb_publishable_ncntOB31gXXFiWKhcm5cQA_7jhOe_nd"))
+            buildConfigField("boolean", "TEST_ENVIRONMENT", "true")
+        }
+        release {
+            buildConfigField("String", "SUPABASE_URL", supabase("supabaseUrl", ""))
+            buildConfigField("String", "SUPABASE_KEY", supabase("supabaseKey", ""))
+            buildConfigField("boolean", "TEST_ENVIRONMENT", "false")
+        }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }

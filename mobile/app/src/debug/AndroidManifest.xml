@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Só no APK de teste: o CI usa um Supabase local em http. -->
+<application android:networkSecurityConfig="@xml/rede_teste"/>
+</manifest>

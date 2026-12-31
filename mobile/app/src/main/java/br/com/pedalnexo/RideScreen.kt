@@ -116,12 +116,12 @@ private fun LiveRide(state: RideState, actions: RideActions, openHistory: () -> 
                 }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(when { !state.precise && state.permissionDenied -> "Abrir configurações"; state.precise && !gps.enabled -> "Ligar GPS"; else -> "Iniciar pedal" })
                 }
-                TextButton(openHistory, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Pedaladas neste aparelho (${state.rides.size})") }
+                TextButton(openHistory, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Suas pedaladas (${state.rides.size})") }
             }
         }
     }
     if (confirm && state.active) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Finalizar pedal?") },
-        text = { Text("O percurso será salvo neste aparelho. Depois de finalizar, não dá para continuar a mesma gravação.") },
+        text = { Text("O percurso será salvo. Depois de finalizar, não dá para continuar a mesma gravação.") },
         confirmButton = { TextButton({ confirm = false; actions.finish() }) { Text("Salvar pedal") } },
         dismissButton = { TextButton({ confirm = false }) { Text("Voltar") } })
 }
@@ -183,7 +183,7 @@ private fun RideHistory(rides: List<RideSummary>, back: () -> Unit, open: (Strin
 private fun RideDetail(ride: RideSummary, bikes: List<Bike>, actions: RideActions, back: () -> Unit) {
     val points = remember(ride.id) { actions.track(ride.id) }
     val gain = remember(points) { RideMetrics.elevationGain(points) }
-    val top = remember(points) { points.maxOfOrNull { it.speed } ?: 0f }
+    val top = ride.topMs
     val end = points.lastOrNull()
     Column(Modifier.fillMaxSize()) {
         TopLine("Pedal de ${day(ride.startedAt)}", back)
@@ -204,7 +204,7 @@ private fun RideDetail(ride: RideSummary, bikes: List<Bike>, actions: RideAction
                 Metric("Subida", gain?.let { String.format(PT_BR, "%.0f", it) } ?: "–", "m", false, Modifier.weight(1f))
             }
             BikeChoice(bikes, ride.bikeId) { actions.linkBike(ride.id, it) }
-            Text("Subida estimada pela altitude do GPS. O percurso fica neste aparelho.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Subida estimada pela altitude do GPS.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
