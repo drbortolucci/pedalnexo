@@ -73,6 +73,8 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
     val seal = sealOf(ride.id, state.courses)
     val data = remember(points, number, seal) { points?.let { PosterData.of(ride, number, it, seal) } }
     var naming by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    var video by remember { mutableStateOf<Int?>(null) }
     var erasing by remember { mutableStateOf(false) }
     var short by remember { mutableStateOf(false) }
     val drawing = remember(ride.id) { Animatable(if (celebrate) 0f else 1f) }
@@ -137,12 +139,29 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
             confirmButton = { TextButton({ erasing = false; if (actions.eraseRide(ride.id)) leave() else failed = true }) { Text("Apagar", color = Cor.alerta) } }, dismissButton = { TextButton({ erasing = false }) { Text("Manter") } })
         if (naming) NameDialog("Repetir este percurso", "Percurso ${state.courses.size + 1}", { naming = false }) { name -> short = Course.ofRide(name, ride, points.orEmpty())?.let(actions.saveCourse) != true }
         // Sempre à mão, sem rolar.
-        Button({ data?.let { scope.launch { failed = !Poster.share(context, it) } } }, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 60.dp), enabled = data != null) {
-            Icon(painterResource(R.drawable.ic_compartilhar), null); Spacer(Modifier.width(10.dp)); Text("Compartilhar cartaz", style = MaterialTheme.typography.titleMedium)
+        if (sharing && data != null) Column(Modifier.fillMaxWidth().background(Cor.piso).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val working = video
+            if (working != null) { Text("Criando o vídeo, $working%", style = MaterialTheme.typography.titleMedium); LinearProgressIndicator({ working / 100f }, Modifier.fillMaxWidth().height(10.dp), color = Cor.faixa, trackColor = Cor.pisoAlto, drawStopIndicator = {}) }
+            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Format("Cartaz", "Feed e conversas", .75f, Modifier.weight(1f)) { scope.launch { failed = !Poster.share(context, data, false) } }
+                Format("Story", "Tela cheia", .5625f, Modifier.weight(1f)) { scope.launch { failed = !Poster.share(context, data, true) } }
+                Format("Vídeo", "Reels e TikTok", .5625f, Modifier.weight(1f), true) { video = 0; scope.launch { failed = !Poster.shareVideo(context, data) { video = it }; video = null } }
+            }
+            Text("O desenho não mostra ruas nem endereço. Você confirma antes de publicar.", color = Cor.giz, style = MaterialTheme.typography.bodySmall)
+        } else
+        Button({ sharing = true }, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 60.dp), enabled = data != null) {
+            Icon(painterResource(R.drawable.ic_compartilhar), null); Spacer(Modifier.width(10.dp)); Text("Compartilhar", style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
+/** Um formato de compartilhamento, com a proporção desenhada para reconhecer de relance. */
+@Composable
+private fun Format(title: String, detail: String, ratio: Float, modifier: Modifier, play: Boolean = false, action: () -> Unit) =
+    Column(modifier.clip(MaterialTheme.shapes.medium).background(Cor.pisoAlto).clickable(onClick = action).padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.height(56.dp).aspectRatio(ratio).background(Cor.faixa, MaterialTheme.shapes.extraSmall), contentAlignment = Alignment.Center) { if (play) Icon(painterResource(R.drawable.ic_tocar), null, Modifier.size(20.dp), tint = Cor.asfalto) }
+        Text(title, style = MaterialTheme.typography.titleSmall); Text(detail, color = Cor.giz, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
 @Composable
 private fun AltitudeProfile(heights: List<Float>) = Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = "Perfil de altitude do pedal" }) {
     drawPath(Path().apply { moveTo(0f, size.height); heights.forEachIndexed { i, v -> lineTo(size.width * i / (heights.size - 1), size.height * (.9f - .85f * v)) }; lineTo(size.width, size.height); close() }, Color(0xFF2F7D4F))

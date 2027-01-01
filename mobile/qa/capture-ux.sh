@@ -75,9 +75,9 @@ antes="$(pref rideMeters)"
 for i in 13 14 15; do ponto "$i"; done
 test "$antes" = "$(pref rideMeters)" || { echo 'Contou distância pausado' >&2; exit 1; }
 capture pedal-pausado
-tap_label 'Marcar volta'; tap_label Música
+tap_label 'Marcar volta'; tap_label 'Música e voz'
 capture pedal-volta-e-musica
-tap_label 'Fechar música'
+tap_label 'Fechar som'
 # Sem internet: aviso na tela e gravação continua.
 adb shell cmd connectivity airplane-mode enable; sleep 4
 tap_label Continuar; sleep 2
@@ -85,6 +85,8 @@ pref pausedAt | grep -q 'value="0"' || { echo 'Não retomou' >&2; foto falha; ex
 for i in $(seq 16 20); do ponto "$i"; done
 foto pedal-sem-internet
 adb shell cmd connectivity airplane-mode disable
+# Na tela bloqueada o pedal aparece com números e pode ser pausado.
+adb shell cmd statusbar expand-notifications; sleep 2; foto notificacao; adb shell cmd statusbar collapse; sleep 1
 # Segundo plano com a tela apagada: a distância precisa continuar subindo.
 adb shell input keyevent 3; adb shell input keyevent 223
 for i in $(seq 21 35); do ponto "$i"; done
@@ -101,9 +103,14 @@ sleep 6; foto pedal-detalhe
 # O pedal vira percurso, e o próximo disputa com ele.
 tap_label 'Repetir este percurso'; capture percurso-nome
 tap_label 'Salvar percurso'
-tap_label 'Compartilhar cartaz'; sleep 4
-foto compartilhar
-adb shell input keyevent 4; sleep 2
+tap_label Compartilhar; capture compartilhar-formatos
+voltar_do_sistema() { for _ in 1 2 3; do adb shell input keyevent 4; sleep 2; if adb shell dumpsys window | grep mCurrentFocus | grep -q "$pkg"; then return; fi; done; }
+tap_label Story; sleep 5; foto compartilhar; voltar_do_sistema
+tap_label Vídeo
+for _ in $(seq 1 40); do sleep 3; adb shell dumpsys window | grep mCurrentFocus | grep -q "$pkg" || break; done
+foto compartilhar-video; voltar_do_sistema
+adb exec-out run-as "$pkg" cat cache/cartazes/pedalnexo-1.mp4 > "$out/pedal.mp4"
+adb exec-out run-as "$pkg" cat cache/cartazes/pedalnexo-1-story.png > "$out/story.png"
 tap_label Fechar
 capture cartazes
 tap_label 'Percurso 1'; sleep 6; capture percurso
@@ -132,6 +139,9 @@ capture garagem-apos-pedal
 grep -qE '200,[0-9] km' "$out/garagem-apos-pedal.xml" || { echo 'A pedalada não somou na bike' >&2; exit 1; }
 tap_label Início
 capture home-com-garagem
+tap_label 'Ver evolução e escolher uma meta'; capture evolucao
+tap_label 'Meta da semana em quilômetros'; capture evolucao-meta
+tap_label Voltar; capture home-com-meta
 # Aparelho pequeno com a maior letra: gravar continua sem rolar.
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; sleep 2
 adb shell am force-stop "$pkg"; abrir; capture pequeno-home

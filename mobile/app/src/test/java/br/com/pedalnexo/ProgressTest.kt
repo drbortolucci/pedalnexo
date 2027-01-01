@@ -31,6 +31,22 @@ class ProgressTest {
         assertEquals(listOf("2 semanas seguidas pedalando"), Progress.conquests(b, listOf(a, b, c)))
         assertTrue(Progress.conquests(c, listOf(a, b, c)).isEmpty())
     }
+    @Test fun periodsKeepEmptyOnesAndEndToday() {
+        val rides = listOf(ride("a", "2026-12-28", 10.0), ride("b", "2026-12-30", 5.0), ride("c", "2026-12-14", 7.0), ride("d", "2026-11-02", 3.0))
+        val w = Progress.periods(rides, now, false); assertEquals(12, w.size); assertEquals(listOf(7000.0, 0.0, 15000.0), w.takeLast(3).map { it.meters }); assertEquals("Esta semana", w.last().name); assertEquals("28/12", w.last().label)
+        val m = Progress.periods(rides, now, true); assertEquals(listOf(3000.0, 22000.0), m.takeLast(2).map { it.meters }); assertEquals(3, m.last().rides); assertEquals("Dezembro de 2026", m.last().name)
+    }
+    @Test fun speechIsShortAndCorrect() {
+        assertEquals("1 quilômetro. 3 minutos e 20 segundos. Média de 18 por hora.", Speech.kilometer(1, 200, 18.0, null))
+        assertEquals("12 quilômetros. 1 hora e 2 minutos. Média de 23 por hora. 12 segundos à frente do seu melhor.", Speech.kilometer(12, 3725, 22.6, -12))
+        assertEquals("1 minuto", Speech.time(60)); assertEquals("0 segundos", Speech.time(0)); assertEquals("2 horas", Speech.time(7200))
+    }
+    @Test fun videoColorsAndTiming() {
+        val y = ByteArray(4); val u = ByteArray(1); val v = ByteArray(1)
+        fun of(c: Long): List<Int> { Video.planes(IntArray(4) { c.toInt() }, y, u, v, 2, 2); return listOf(y[0].toInt() and 255, u[0].toInt() and 255, v[0].toInt() and 255) }
+        assertEquals(listOf(16, 128, 128), of(0xFF000000)); assertEquals(listOf(235, 128, 128), of(0xFFFFFFFF))
+        assertEquals(0f, Video.progress(0), 0f); assertEquals(1f, Video.progress(150), 0f); assertTrue((1..160).all { Video.progress(it) >= Video.progress(it - 1) })
+    }
     @Test fun posterFacts() {
         val a = ride("a", "2026-12-01", 10.0); val b = ride("b", "2026-12-02", 20.0)
         assertEquals(2, posterNumber(b, listOf(b, a))); assertEquals("1h 05min", shortTime(3900)); assertEquals("59s", shortTime(59)); assertEquals("0,6", oneDecimal(655.0)); assertEquals("1.234,5", oneDecimal(1234560.0))

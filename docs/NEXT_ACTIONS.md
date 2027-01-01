@@ -2,6 +2,13 @@
 
 Atualizado em 01/01/2027.
 
+## Redes sociais, voz, meta e evolução (01/01/2027, branch `claude/redes`, draft)
+- Compartilhar em três formatos: cartaz, story e vídeo de 5,5 s feito no aparelho (`Video.kt`). Botão direto para Stories depende de identificador da Meta; para o TikTok, do app já publicado.
+- `Voice.kt`: voz por quilômetro e por volta, inclusive com a tela apagada. Falta ouvir em aparelho real.
+- Aviso do pedal na tela bloqueada, com distância, tempo e pausa.
+- `Evolution.kt`: 12 semanas ou meses e meta semanal. A meta fica só no aparelho.
+- Ainda não feito de propósito: pausa automática, que espera o teste de GPS na rua.
+
 ## Música, percursos e dados da pessoa (01/01/2027, branch `claude/percursos`, draft)
 - `Music.kt`: teclas de mídia para o app de música que a pessoa já usa. Sem permissão nem licença.
 - `Course.kt`: marcar volta ou repetir pedal, diferença ao vivo e recorde. Só no aparelho; não sincroniza. O tempo inclui paradas.

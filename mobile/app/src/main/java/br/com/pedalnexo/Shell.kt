@@ -60,6 +60,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     var cockpit by rememberSaveable { mutableStateOf(ride.active) }
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
     var course by rememberSaveable { mutableStateOf<String?>(null) }
+    var evolution by rememberSaveable { mutableStateOf(false) }
     var celebrate by rememberSaveable { mutableStateOf(false) }
     var wasActive by rememberSaveable { mutableStateOf(ride.active) }
     LaunchedEffect(ride.active) {
@@ -75,7 +76,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     val holder = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize().background(Cor.asfalto)) {
-        AnimatedContent(when { welcome -> "boas-vindas"; cockpit -> "pedal"; shown != null -> "cartaz:$shown"; course != null -> "percurso:$course"; else -> "casa" }, Modifier.fillMaxSize(),
+        AnimatedContent(when { welcome -> "boas-vindas"; cockpit -> "pedal"; shown != null -> "cartaz:$shown"; course != null -> "percurso:$course"; evolution -> "evolucao"; else -> "casa" }, Modifier.fillMaxSize(),
             transitionSpec = { (fadeIn() + slideInVertically { it / 8 }) togetherWith fadeOut() }, label = "tela") { screen ->
             when {
                 screen == "boas-vindas" -> Welcome { welcome = false; welcomed() }
@@ -87,6 +88,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                 screen.startsWith("percurso:") -> ride.courses.firstOrNull { it.id == screen.removePrefix("percurso:") }.let { c ->
                     if (c != null) CoursePage(c, actions, { course = null; cockpit = true }) { course = null } else LaunchedEffect(Unit) { course = null }
                 }
+                screen == "evolucao" -> EvolutionPage(ride.rides, ride.goal, actions.setGoal) { evolution = false }
                 else -> holder.SaveableStateProvider("casa") {
                     BackHandler(tab != PedalTab.HOME.name) { tab = PedalTab.HOME.name }
                     BackHandler(reading != null) { article = null }
@@ -98,7 +100,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                                 accountOpen -> AccountPage(account, ride.active, { accountOpen = false }) { open("/entrar") }
                                 kind != null -> DirectoryPage(kind, account.publicHttp, { place = null }, { openPortal(it) }) { openUrl(it) }
                                 reading != null -> ArticlePage(reading, articles, { article = null }) { article = it }
-                                tab == PedalTab.HOME.name -> Home(ride, actions, account, articles, scrolls.getValue(PedalTab.HOME), { accountOpen = true }, { article = it }, showRide, { cockpit = true }, { tab = it.name })
+                                tab == PedalTab.HOME.name -> Home(ride, actions, account, articles, scrolls.getValue(PedalTab.HOME), { accountOpen = true }, { article = it }, showRide, { cockpit = true }, { evolution = true }, { tab = it.name })
                                 tab == PedalTab.EXPLORE.name -> Explore(scrolls.getValue(PedalTab.EXPLORE), open)
                                 tab == PedalTab.POSTERS.name -> Collection(ride.rides, ride.courses, actions.track, { course = it }, showRide)
                                 else -> GarageTab(ride.bikes, ride.rides, garage) { TextButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para guardar na sua conta" else "Conta e sincronização") } }
@@ -162,11 +164,11 @@ private fun Welcome(start: () -> Unit) {
 private fun Title(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(horizontal = 20.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
 
 @Composable
-private fun Home(ride: RideState, actions: RideActions, account: Account, articles: List<Article>, scroll: ScrollState, openAccount: () -> Unit, read: (String) -> Unit, showRide: (String) -> Unit, pedal: () -> Unit, go: (PedalTab) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun Home(ride: RideState, actions: RideActions, account: Account, articles: List<Article>, scroll: ScrollState, openAccount: () -> Unit, read: (String) -> Unit, showRide: (String) -> Unit, pedal: () -> Unit, evolve: () -> Unit, go: (PedalTab) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val cover = (maxHeight * .46f).coerceAtLeast(240.dp)
     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         articles.firstOrNull()?.let { MagazineCover(it, cover, { scroll.value }, read) } ?: Spacer(Modifier.statusBarsPadding().height(56.dp))
-        WeekStrip(ride.rides)
+        WeekStrip(ride.rides, ride.goal, evolve)
         Spacer(Modifier.height(6.dp))
         Title(if (ride.rides.isEmpty()) "O primeiro cartaz é seu" else "Seus cartazes")
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -198,7 +200,7 @@ private fun Home(ride: RideState, actions: RideActions, account: Account, articl
 }
 
 @Composable
-private fun WeekStrip(rides: List<RideSummary>) {
+private fun WeekStrip(rides: List<RideSummary>, goal: Int, open: () -> Unit) = Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val week = remember(rides) { Progress.week(rides, System.currentTimeMillis()) }
     val top = maxOf(week.days.max(), 1.0)
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -216,6 +218,8 @@ private fun WeekStrip(rides: List<RideSummary>) {
             }
         }
     }
+    if (goal > 0) LinearProgressIndicator({ (week.meters / (goal * 1000.0)).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(10.dp), color = if (week.meters >= goal * 1000) Cor.mata else Cor.faixa, trackColor = Cor.pisoAlto, drawStopIndicator = {})
+    Text(when { goal == 0 -> "Ver evolução e escolher uma meta"; week.meters >= goal * 1000 -> "Meta de $goal km cumprida"; else -> "Faltam ${oneDecimal(goal * 1000 - week.meters + 99)} km para a meta de $goal" }, Modifier.padding(horizontal = 20.dp), color = Cor.faixa, style = MaterialTheme.typography.labelLarge)
 }
 
 @Composable

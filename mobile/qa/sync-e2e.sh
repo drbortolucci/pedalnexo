@@ -90,7 +90,7 @@ adb shell cmd connectivity airplane-mode enable
 for i in $(seq 1 8); do ponto "$i"; done
 tocar_centro
 tap_label Finalizar; tap_label 'Salvar pedal'; sleep 5; conferir active false
-aguardar_tela 'Compartilhar cartaz'; tap_label Fechar
+aguardar_tela 'Compartilhar'; tap_label Fechar
 igual 'sem rede nada chega' "$(sql 'select count(*) from public.pedaladas')" 0
 adb shell cmd connectivity airplane-mode disable; sleep 12
 tap_label Início; tap_label 'Minha conta'; tap_label 'Sincronizar agora'

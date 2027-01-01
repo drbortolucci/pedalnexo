@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -32,7 +34,7 @@ private class Player(private val context: Context) {
 }
 
 @Composable
-internal fun MusicBar(modifier: Modifier = Modifier) {
+internal fun MusicBar(voice: Boolean, setVoice: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val player = remember { Player(context.applicationContext) }
     var playing by remember { mutableStateOf(player.playing) }
@@ -44,6 +46,10 @@ internal fun MusicBar(modifier: Modifier = Modifier) {
             Key(if (playing) R.drawable.ic_pausar else R.drawable.ic_tocar, if (playing) "Pausar música" else "Tocar música") { player.press(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
             Key(R.drawable.ic_proxima, "Próxima música") { player.press(KeyEvent.KEYCODE_MEDIA_NEXT) }
             TextButton({ missing = !player.openApp() }, Modifier.heightIn(min = 56.dp)) { Text("Escolher") }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Voz a cada quilômetro", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.labelLarge)
+            Switch(voice, setVoice, Modifier.semantics { contentDescription = "Voz a cada quilômetro" })
         }
         val hint = when { missing -> "Nenhum app de música encontrado. Abra o seu, dê o play e volte."; !playing -> "Deixe um ouvido livre para o trânsito."; else -> null }
         if (hint != null) Text(hint, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = Cor.giz, style = figure(13.dp).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified))
