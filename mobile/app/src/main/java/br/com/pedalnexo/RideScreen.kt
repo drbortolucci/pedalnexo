@@ -86,6 +86,12 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
             conquests.forEach { Row(Modifier.fillMaxWidth().background(Cor.faixa, MaterialTheme.shapes.medium).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_medalha), null, tint = Cor.asfalto); Text(it, color = Cor.asfalto, style = MaterialTheme.typography.titleMedium)
             } }
+            if (celebrate) Challenges.of(state.rides, System.currentTimeMillis()).first().let { c ->
+                Column(Modifier.semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Desafio de ${Challenges.month(System.currentTimeMillis())}: ${RideMetrics.kmh(c.done)} de ${c.goal} km", style = MaterialTheme.typography.titleMedium)
+                    LinearProgressIndicator({ (c.done / c.goal).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(10.dp), color = Cor.faixa, trackColor = Cor.pisoAlto, drawStopIndicator = {})
+                }
+            }
             if (failed) Text("Não foi possível criar a imagem. Verifique o espaço do aparelho.", color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth()) {
                 Stat("Média", RideMetrics.kmh(ride.averageKmh), "km/h", Modifier.weight(1f))
@@ -100,6 +106,8 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
             points?.let { track ->
                 if (track.size < 2) Text("Este pedal não tem percurso: o GPS não registrou movimento.", color = Cor.giz)
                 else RideMap(track, track.last().let { LatLng(it.lat, it.lon) }, false, true, "Mapa do percurso", {}, actions.credits, Modifier.fillMaxWidth().height(320.dp).clip(MaterialTheme.shapes.large)) { online ->
+                    // O mapa é um retrato do pedal: arrastar aqui rola a página em vez de tirar o percurso do quadro.
+                    Box(Modifier.matchParentSize().pointerInput(Unit) {})
                     if (!online) Text("Sem internet: o mapa pode faltar.", Modifier.align(Alignment.TopStart).padding(12.dp).background(Cor.asfalto, MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -115,7 +123,7 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
 
 @Composable
 private fun AltitudeProfile(heights: List<Float>) = Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = "Perfil de altitude do pedal" }) {
-    drawPath(Path().apply { moveTo(0f, size.height); heights.forEachIndexed { i, v -> lineTo(size.width * i / (heights.size - 1), size.height * (.9f - .85f * v)) }; lineTo(size.width, size.height); close() }, Cor.pisoAlto)
+    drawPath(Path().apply { moveTo(0f, size.height); heights.forEachIndexed { i, v -> lineTo(size.width * i / (heights.size - 1), size.height * (.9f - .85f * v)) }; lineTo(size.width, size.height); close() }, Color(0xFF2F7D4F))
 }
 @Composable
 internal fun Stat(label: String, value: String, unit: String, modifier: Modifier = Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {

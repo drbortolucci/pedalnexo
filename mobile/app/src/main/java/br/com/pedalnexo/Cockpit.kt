@@ -97,7 +97,7 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
     BoxWithConstraints(Modifier.fillMaxSize().background(moment.panel).pointerInput(Unit) {}) {
         val w = maxWidth
         val h = maxHeight
-        val short = h < 620.dp
+        val short = h < 690.dp
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ if (count > 0) count = 0 else close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, if (state.active) "Voltar, o pedal continua gravando" else "Voltar", tint = Color.White) }
@@ -108,7 +108,7 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
             if (state.active) {
                 val size = minOf(w * .5f, h * .22f)
                 val speed = if (!state.paused && fresh) (fix!!.speed * 3.6).roundToInt().toString() else "0"
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).clearAndSetSemantics { contentDescription = "Velocidade $speed quilômetros por hora" }, horizontalArrangement = Arrangement.Center) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(size * .8f).wrapContentHeight(unbounded = true).clearAndSetSemantics { contentDescription = "Velocidade $speed quilômetros por hora" }, horizontalArrangement = Arrangement.Center) {
                     Text(speed, Modifier.alignByBaseline(), color = if (state.paused) Color.White.copy(alpha = .45f) else Color.White, style = figure(size), maxLines = 1)
                     Text(" km/h", Modifier.alignByBaseline(), color = Cor.faixa, style = figure(size * .15f))
                 }

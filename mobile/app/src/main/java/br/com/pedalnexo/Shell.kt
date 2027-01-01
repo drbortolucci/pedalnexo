@@ -159,7 +159,7 @@ private fun Title(text: String, modifier: Modifier = Modifier) = Text(text, modi
 
 @Composable
 private fun Home(ride: RideState, actions: RideActions, account: Account, articles: List<Article>, scroll: ScrollState, openAccount: () -> Unit, read: (String) -> Unit, showRide: (String) -> Unit, pedal: () -> Unit, go: (PedalTab) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val cover = (maxHeight * .7f).coerceAtLeast(420.dp)
+    val cover = (maxHeight * .46f).coerceAtLeast(240.dp)
     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         articles.firstOrNull()?.let { MagazineCover(it, cover, { scroll.value }, read) } ?: Spacer(Modifier.statusBarsPadding().height(56.dp))
         WeekStrip(ride.rides)
@@ -245,7 +245,7 @@ private fun Explore(scroll: ScrollState, open: (String) -> Unit) {
 }
 @Composable
 private fun Tile(item: PortalDestination, scene: String, modifier: Modifier, open: (String) -> Unit) = Box(modifier.height(206.dp).clip(MaterialTheme.shapes.large).clickable { open(item.path) }) {
-    if (scene.isEmpty()) BikeDrawing(Modifier.fillMaxSize().background(Cor.ciclofaixa).padding(bottom = 50.dp)) else Scene(scene, Modifier.fillMaxSize().padding(bottom = 1.dp))
+    if (scene.isEmpty()) BikeDrawing(Modifier.fillMaxSize().padding(bottom = 1.dp).background(Cor.ciclofaixa).padding(bottom = 50.dp)) else Scene(scene, Modifier.fillMaxSize().padding(bottom = 1.dp))
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.38f to Color.Transparent, .78f to Cor.asfalto.copy(alpha = .88f), 1f to Cor.asfalto)))
     Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
         Text(item.title, color = Color.White, style = MaterialTheme.typography.titleLarge)

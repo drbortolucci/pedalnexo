@@ -42,7 +42,7 @@ adb install -r mobile/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm clear "$pkg"
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant "$pkg" "android.permission.$p"; done
 entrar() {
-  dump; if grep -q 'text="Começar"' "$out/current.xml"; then tap_label Começar; fi
+  passar_boas_vindas
   tap_label "$3"
   tap_label E-mail; adb shell input text "$1"; fechar_teclado
   tap_label Senha; adb shell input text "$2"; fechar_teclado

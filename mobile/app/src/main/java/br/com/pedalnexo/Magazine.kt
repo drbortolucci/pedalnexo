@@ -86,10 +86,12 @@ private fun Meta(a: Article, color: Color) = Text("${a.dateBr} · ${a.minutes} m
 /** Abertura da home: a matéria de capa ocupa a tela de ponta a ponta. */
 @Composable
 internal fun MagazineCover(lead: Article, height: androidx.compose.ui.unit.Dp, scroll: () -> Int, open: (String) -> Unit) =
-    Box(Modifier.fillMaxWidth().height(height).clipToBounds().clickable { open(lead.slug) }) {
-        Scene(lead.scene, Modifier.fillMaxWidth().fillMaxHeight(.74f).graphicsLayer { translationY = scroll() * .4f })
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cor.asfalto.copy(alpha = .55f), .22f to Color.Transparent, .55f to Color.Transparent, .73f to Cor.asfalto, 1f to Cor.asfalto)))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clickable { open(lead.slug) }) {
+        Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
+            Scene(lead.scene, Modifier.fillMaxSize().graphicsLayer { translationY = scroll() * .35f })
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cor.asfalto.copy(alpha = .5f), .3f to Color.Transparent, .78f to Color.Transparent, 1f to Cor.asfalto)))
+        }
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Revista, ${lead.theme.lowercase(java.util.Locale.ROOT)}", color = Cor.faixa, style = MaterialTheme.typography.labelLarge)
             Text(lead.title, Modifier.semantics { heading() }, color = Color.White, style = MaterialTheme.typography.displaySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
             Text(lead.summary, color = Cor.tinta, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)

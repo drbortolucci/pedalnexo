@@ -68,3 +68,12 @@ iniciar_pedal() {
   read -r largura altura < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
   sleep 4; conferir active true
 }
+# Logo depois de abrir, a tela pode ainda não ter aparecido.
+passar_boas_vindas() {
+  for _ in $(seq 1 10); do
+    dump
+    if grep -q 'text="Começar"' "$out/current.xml"; then tap_label Começar; return; fi
+    if grep -q 'text="Início"' "$out/current.xml"; then return; fi
+    sleep 1
+  done
+}

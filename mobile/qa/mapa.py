@@ -8,6 +8,7 @@ views = {'mapa-rua': ([-46.6570, -23.5870], 15.5, 50), 'mapa-bairro': ([-46.6570
 with sync_playwright() as p:
     page = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader']).new_page(viewport={'width': 412, 'height': 700}, device_scale_factor=2)
     for name, (center, zoom, pitch) in views.items():
+        page.goto('about:blank')
         page.set_content(page_html % (style, json.dumps(center), zoom, pitch))
         page.wait_for_function('window.pronto', timeout=60000)
         page.screenshot(path=f'{sys.argv[1]}/{name}.png')
