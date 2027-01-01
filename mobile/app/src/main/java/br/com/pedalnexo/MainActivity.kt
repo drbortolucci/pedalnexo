@@ -26,8 +26,29 @@ class MainActivity : ComponentActivity() {
     private val garage get() = account.space.garage
     private var rides by mutableStateOf(emptyList<RideSummary>())
     private val store get() = account.space.rides
+    private var courses by mutableStateOf(emptyList<Course>())
+    /** Segundo do pedal em que a pessoa tocou na bandeira. Nulo sem volta aberta. */
+    private var lapFrom by mutableStateOf<Long?>(null)
+    private fun saveCourse(c: Course): Boolean = account.space.courses.save(c).also { courses = account.space.courses.load() }
+    private fun openLap(second: Long?) {
+        prefs.edit().apply { if (second == null) remove("lapFrom") else putLong("lapFrom", second).putString("lapRide", prefs.getString("rideId", null)) }.apply()
+    }
+    /** Fecha a volta no ponto dado e já a deixa valendo para a próxima passagem. */
+    private fun closeLap(points: List<TrackPoint>): Course? {
+        openLap(null)
+        val ride = prefs.getString("rideId", null) ?: return null
+        return Course.of("Volta ${courses.size + 1}", ride, prefs.getLong("startedAt", 0), points)?.takeIf(::saveCourse)
+    }
+    /** Ao terminar: refaz a conta do arquivo, que tem também o que foi pedalado com a tela apagada. */
+    private fun settle() {
+        val ride = rides.firstOrNull() ?: return
+        val points = store.track(ride.id)
+        lapFrom?.let { from -> val lap = points.filter { it.second >= from }; Course.closure(lap, true)?.let { closeLap(lap.subList(0, it + 1)) } }
+        openLap(null)
+        Hunt(courses, ride.id).feed(points).settle(ride.startedAt).forEach(::saveCourse)
+    }
     private fun reload() {
-        bikes = garage.load(); rides = store.finished()
+        bikes = garage.load(); rides = store.finished(); courses = account.space.courses.load()
         // O serviço grava na pasta de quem está na conta.
         val root = account.space.root.path
         val bike = prefs.getString("bikeId", null).takeIf { id -> bikes.any { it.id == id } } ?: bikes.firstOrNull()?.id.takeIf { bikes.size == 1 }
@@ -45,7 +66,8 @@ class MainActivity : ComponentActivity() {
         precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val nowActive = prefs.getBoolean("active", false)
         // A lista vem antes: a tela abre o pedal recém-terminado.
-        if (wasActive && !nowActive) { rides = store.finished(); account.sync(true) }
+        if (wasActive && !nowActive) { rides = store.finished(); settle(); account.sync(true) }
+        lapFrom = if (nowActive && prefs.contains("lapFrom") && prefs.getString("lapRide", "") == prefs.getString("rideId", null)) prefs.getLong("lapFrom", 0) else null
         active = nowActive
         paused = nowActive && prefs.getLong("pausedAt", 0) > 0
         if (nowActive) prefs.getString("rideId", null)?.let { RideLive.load(it, store) }
@@ -62,12 +84,13 @@ class MainActivity : ComponentActivity() {
         refresh()
         setContent {
             PedalTheme {
-                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId) { prefs.activeSeconds(System.currentTimeMillis()) },
+                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId, courses, lapFrom, if (active) prefs.getString("rideId", null) else null) { prefs.activeSeconds(System.currentTimeMillis()) },
                     RideActions(::requestRide, { command("pause") }, { command("resume") }, { command("finish") },
                         { open(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) },
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
                         { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, { store.track(it) },
-                        { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } }),
+                        { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } },
+                        ::openLap, ::closeLap, ::saveCourse) { account.space.courses.remove(it); courses = account.space.courses.load() },
                     GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account,
                     !prefs.getBoolean("boasVindas", false), { prefs.edit().putBoolean("boasVindas", true).apply() }, ::openPortal) { open(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
             }

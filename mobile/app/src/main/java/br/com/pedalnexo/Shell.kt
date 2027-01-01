@@ -59,6 +59,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     var welcome by rememberSaveable { mutableStateOf(firstTime) }
     var cockpit by rememberSaveable { mutableStateOf(ride.active) }
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
+    var course by rememberSaveable { mutableStateOf<String?>(null) }
     var celebrate by rememberSaveable { mutableStateOf(false) }
     var wasActive by rememberSaveable { mutableStateOf(ride.active) }
     LaunchedEffect(ride.active) {
@@ -74,7 +75,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     val holder = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize().background(Cor.asfalto)) {
-        AnimatedContent(when { welcome -> "boas-vindas"; cockpit -> "pedal"; shown != null -> "cartaz:$shown"; else -> "casa" }, Modifier.fillMaxSize(),
+        AnimatedContent(when { welcome -> "boas-vindas"; cockpit -> "pedal"; shown != null -> "cartaz:$shown"; course != null -> "percurso:$course"; else -> "casa" }, Modifier.fillMaxSize(),
             transitionSpec = { (fadeIn() + slideInVertically { it / 8 }) togetherWith fadeOut() }, label = "tela") { screen ->
             when {
                 screen == "boas-vindas" -> Welcome { welcome = false; welcomed() }
@@ -82,6 +83,9 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                 screen.startsWith("cartaz:") -> ride.rides.firstOrNull { it.id == screen.removePrefix("cartaz:") }.let { r ->
                     if (r != null) RidePage(r, ride, actions, celebrate) { if (celebrate) tab = PedalTab.POSTERS.name; shown = null }
                     else LaunchedEffect(Unit) { shown = null }
+                }
+                screen.startsWith("percurso:") -> ride.courses.firstOrNull { it.id == screen.removePrefix("percurso:") }.let { c ->
+                    if (c != null) CoursePage(c, actions, { course = null; cockpit = true }) { course = null } else LaunchedEffect(Unit) { course = null }
                 }
                 else -> holder.SaveableStateProvider("casa") {
                     BackHandler(tab != PedalTab.HOME.name) { tab = PedalTab.HOME.name }
@@ -96,7 +100,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                                 reading != null -> ArticlePage(reading, articles, { article = null }) { article = it }
                                 tab == PedalTab.HOME.name -> Home(ride, actions, account, articles, scrolls.getValue(PedalTab.HOME), { accountOpen = true }, { article = it }, showRide, { cockpit = true }, { tab = it.name })
                                 tab == PedalTab.EXPLORE.name -> Explore(scrolls.getValue(PedalTab.EXPLORE), open)
-                                tab == PedalTab.POSTERS.name -> Collection(ride.rides, actions.track, showRide)
+                                tab == PedalTab.POSTERS.name -> Collection(ride.rides, ride.courses, actions.track, { course = it }, showRide)
                                 else -> GarageTab(ride.bikes, ride.rides, garage) { TextButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para guardar na sua conta" else "Conta e sincronização") } }
                             }
                             if (portalError) Text("Não foi possível abrir o navegador. Tente novamente.", Modifier.align(Alignment.BottomCenter).padding(20.dp).background(Cor.alerta, MaterialTheme.shapes.small).clickable { portalError = false }.padding(16.dp), color = Cor.asfalto)
@@ -166,7 +170,7 @@ private fun Home(ride: RideState, actions: RideActions, account: Account, articl
         Spacer(Modifier.height(6.dp))
         Title(if (ride.rides.isEmpty()) "O primeiro cartaz é seu" else "Seus cartazes")
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ride.rides.take(8).forEach { r -> PosterThumb(r, posterNumber(r, ride.rides), actions.track, Modifier.width(198.dp).clip(MaterialTheme.shapes.medium).clickable { showRide(r.id) }) }
+            ride.rides.take(8).forEach { r -> PosterThumb(r, posterNumber(r, ride.rides), actions.track, sealOf(r.id, ride.courses), Modifier.width(198.dp).clip(MaterialTheme.shapes.medium).clickable { showRide(r.id) }) }
             BlankPoster(ride.rides.size + 1, Modifier.width(if (ride.rides.isEmpty()) 260.dp else 198.dp).clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Pedalar", onClick = pedal))
         }
         Spacer(Modifier.height(6.dp))

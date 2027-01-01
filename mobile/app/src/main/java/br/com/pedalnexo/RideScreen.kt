@@ -42,7 +42,7 @@ private fun day(ms: Long) = java.text.SimpleDateFormat("d 'de' MMMM, HH:mm", PT_
 
 /** Aba Cartazes: a coleção de pedais. */
 @Composable
-internal fun Collection(rides: List<RideSummary>, track: (String) -> List<TrackPoint>, open: (String) -> Unit) =
+internal fun Collection(rides: List<RideSummary>, courses: List<Course>, track: (String) -> List<TrackPoint>, openCourse: (String) -> Unit, open: (String) -> Unit) =
     LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -51,9 +51,13 @@ internal fun Collection(rides: List<RideSummary>, track: (String) -> List<TrackP
                     else "${rides.size} ${if (rides.size == 1) "pedal" else "pedais"}, ${oneDecimal(rides.sumOf { it.meters })} km e ${shortTime(rides.sumOf { it.seconds })} em movimento", color = Cor.giz)
             }
         }
+        if (rides.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { CourseShelf(courses, openCourse) }
         if (rides.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { BlankPoster(1, Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)) } }
-        else items(rides, key = { it.id }) { ride -> PosterThumb(ride, posterNumber(ride, rides), track, Modifier.clip(MaterialTheme.shapes.medium).clickable { open(ride.id) }) }
+        else items(rides, key = { it.id }) { ride -> PosterThumb(ride, posterNumber(ride, rides), track, sealOf(ride.id, courses), Modifier.clip(MaterialTheme.shapes.medium).clickable { open(ride.id) }) }
     }
+
+/** O tempo que vai no selo do cartaz, só quando o pedal bateu um recorde. */
+internal fun sealOf(rideId: String, courses: List<Course>): String? = medals(rideId, courses).firstOrNull { it.record }?.let { stopwatch(it.seconds) }
 
 /** Um pedal: o cartaz, os números, o mapa e a altimetria. Com [celebrate], o cartaz se desenha diante da pessoa. */
 @Composable
@@ -65,7 +69,11 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
     val number = remember(ride.id, state.rides) { posterNumber(ride, state.rides) }
     var points by remember(ride.id) { mutableStateOf<List<TrackPoint>?>(null) }
     LaunchedEffect(ride.id) { points = withContext(Dispatchers.IO) { actions.track(ride.id) } }
-    val data = remember(points, number) { points?.let { PosterData.of(ride, number, it) } }
+    val won = remember(ride.id, state.courses) { medals(ride.id, state.courses) }
+    val seal = sealOf(ride.id, state.courses)
+    val data = remember(points, number, seal) { points?.let { PosterData.of(ride, number, it, seal) } }
+    var naming by remember { mutableStateOf(false) }
+    var short by remember { mutableStateOf(false) }
     val drawing = remember(ride.id) { Animatable(if (celebrate) 0f else 1f) }
     LaunchedEffect(ride.id, data != null) { if (data != null && drawing.value < 1f) { drawing.animateTo(1f, tween(2600, 250, FastOutSlowInEasing)); haptic.performHapticFeedback(HapticFeedbackType.LongPress) } }
     var failed by remember { mutableStateOf(false) }
@@ -83,7 +91,8 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
                 val shape = Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
                 if (data == null) Box(shape.aspectRatio(Poster.W / Poster.H).background(Moment.at(Moment.hourOf(ride.startedAt)).panel)) else LivePoster(data, shape) { drawing.value }
             }
-            conquests.forEach { Row(Modifier.fillMaxWidth().background(Cor.faixa, MaterialTheme.shapes.medium).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            won.filter { !it.record }.forEach { Row(Modifier.fillMaxWidth().background(Cor.pisoAlto, MaterialTheme.shapes.medium).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(painterResource(R.drawable.ic_bandeira), null, tint = Cor.faixa); Text(it.text, style = MaterialTheme.typography.titleMedium) } }
+            (won.filter { it.record }.map { it.text } + conquests).forEach { Row(Modifier.fillMaxWidth().background(Cor.faixa, MaterialTheme.shapes.medium).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_medalha), null, tint = Cor.asfalto); Text(it, color = Cor.asfalto, style = MaterialTheme.typography.titleMedium)
             } }
             if (celebrate) Challenges.of(state.rides, System.currentTimeMillis()).first().let { c ->
@@ -111,9 +120,15 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
                     if (!online) Text("Sem internet: o mapa pode faltar.", Modifier.align(Alignment.TopStart).padding(12.dp).background(Cor.asfalto, MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
                 }
             }
+            if (won.isEmpty() && points.orEmpty().size > 1) Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(Cor.piso).clickable { naming = true }.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_bandeira), null, Modifier.size(28.dp), tint = Cor.faixa)
+                Column(Modifier.weight(1f)) { Text("Repetir este percurso", style = MaterialTheme.typography.titleMedium); Text("Da próxima vez, você disputa com este tempo.", color = Cor.giz, style = MaterialTheme.typography.bodyMedium) }
+            }
+            if (short) Text("Este pedal é curto demais para virar percurso. São pelo menos 300 m.", color = Cor.alerta)
             if (state.bikes.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("Quilometragem para", Modifier.weight(1f), color = Cor.giz); BikeChoice(state.bikes, ride.bikeId) { actions.linkBike(ride.id, it) } }
             Spacer(Modifier.height(4.dp))
         }
+        if (naming) NameDialog("Repetir este percurso", "Percurso ${state.courses.size + 1}", { naming = false }) { name -> short = Course.ofRide(name, ride, points.orEmpty())?.let(actions.saveCourse) != true }
         // Sempre à mão, sem rolar.
         Button({ data?.let { scope.launch { failed = !Poster.share(context, it) } } }, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 60.dp), enabled = data != null) {
             Icon(painterResource(R.drawable.ic_compartilhar), null); Spacer(Modifier.width(10.dp)); Text("Compartilhar cartaz", style = MaterialTheme.typography.titleMedium)

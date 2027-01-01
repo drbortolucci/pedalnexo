@@ -40,10 +40,12 @@ import kotlinx.coroutines.launch
 import org.maplibre.android.geometry.LatLng
 
 internal data class RideState(val active: Boolean, val paused: Boolean, val meters: Double, val status: String,
-    val precise: Boolean, val permissionDenied: Boolean, val rides: List<RideSummary>, val bikes: List<Bike>, val bikeId: String?, val seconds: () -> Long)
+    val precise: Boolean, val permissionDenied: Boolean, val rides: List<RideSummary>, val bikes: List<Bike>, val bikeId: String?,
+    val courses: List<Course>, val lapFrom: Long?, val rideId: String?, val seconds: () -> Long)
 internal class RideActions(val start: () -> Unit, val pause: () -> Unit, val resume: () -> Unit, val finish: () -> Unit,
     val appSettings: () -> Unit, val gpsSettings: () -> Unit, val credits: () -> Unit, val track: (String) -> List<TrackPoint>,
-    val chooseBike: (String?) -> Unit, val linkBike: (String, String?) -> Unit)
+    val chooseBike: (String?) -> Unit, val linkBike: (String, String?) -> Unit,
+    val openLap: (Long?) -> Unit, val closeLap: (List<TrackPoint>) -> Course?, val saveCourse: (Course) -> Boolean, val removeCourse: (String) -> Unit)
 
 /**
  * O pedal em tela cheia. Tudo cabe sem rolar: o mapa ocupa o que sobra, e os números têm tamanho
@@ -86,6 +88,34 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
         else -> Cor.mata to "GPS pronto"
     }
 
+    // A disputa com o próprio melhor tempo, refeita do começo se o app foi reaberto no meio.
+    val hunt = remember(state.courses.map { it.id }, state.rideId) { Hunt(state.courses, state.rideId) }
+    val rival = remember(hunt, points.size) { hunt.feed(points).leader?.let { Rival(it.course, it.delta.roundToInt(), it.elapsed) } }
+    val marked = remember(points.size, state.lapFrom) { state.lapFrom?.let { from -> points.filter { it.second >= from } } }
+    var news by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var toldLaps by rememberSaveable(state.rideId) { mutableIntStateOf(hunt.laps.size) }
+    LaunchedEffect(hunt.laps.size) {
+        val lap = hunt.laps.lastOrNull()
+        if (lap != null && hunt.laps.size > toldLaps) {
+            news = (if (lap.record) "Recorde! ${stopwatch(lap.seconds)}" else stopwatch(lap.seconds)) to when {
+                lap.record -> "${gap(lap.previous - lap.seconds)} mais rápido em ${lap.course.name}"
+                lap.seconds == lap.previous -> "Igualou o recorde em ${lap.course.name}"
+                else -> "${gap(lap.seconds - lap.previous)} do recorde em ${lap.course.name}"
+            }
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        toldLaps = maxOf(toldLaps, hunt.laps.size)
+    }
+    // A volta se fecha sozinha quando a pessoa passa de novo por onde marcou.
+    val finishLap: (List<TrackPoint>) -> Unit = { lap ->
+        val c = actions.closeLap(lap)
+        news = if (c != null) "${c.name} marcada" to "${RideMetrics.km(c.meters)} km em ${stopwatch(c.best)}. Agora é bater esse tempo." else "Volta curta demais" to "Marque pelo menos 300 m."
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    LaunchedEffect(points.size, state.lapFrom) { marked?.let { lap -> Course.closure(lap, false)?.let { finishLap(lap.subList(0, it + 1)) } } }
+    LaunchedEffect(news) { if (news != null) { delay(7000); news = null } }
+    var music by rememberSaveable { mutableStateOf(false) }
+
     // Cada quilômetro cheio aparece grande por alguns segundos.
     val km = (state.meters / 1000).toInt()
     var seen by rememberSaveable { mutableIntStateOf(km) }
@@ -121,11 +151,28 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
                     BigFigure("tempo", stopwatch(seconds), if (seconds < 3600) big * 1.1f else big * .9f)
                 } else RideMap(points, fix?.let { LatLng(it.lat, it.lon) }, follow, false,
                     if (fix == null) "Mapa, posição ainda desconhecida" else "Mapa com a sua posição e o percurso",
-                    { follow = false }, actions.credits, Modifier.fillMaxSize(), if (state.active) fix?.bearing else null) { online ->
+                    { follow = false }, actions.credits, Modifier.fillMaxSize(), if (state.active) fix?.bearing else null, rival?.course, rival?.let { r -> r.course.placeAt(r.elapsed).let { LatLng(it.first, it.second) } }) { online ->
                     Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(36.dp).background(Brush.verticalGradient(listOf(moment.panel, moment.panel.copy(alpha = 0f)))))
                     Skyline(skyline, moment.panel, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (short) 36.dp else 64.dp))
                     if (!online) Text(if (state.active) "Sem internet. O mapa pode faltar, o pedal continua gravando." else "Sem internet. Dá para gravar mesmo assim.",
-                        Modifier.align(Alignment.TopCenter).padding(horizontal = 24.dp, vertical = 12.dp).background(Cor.asfalto, MaterialTheme.shapes.small).padding(horizontal = 14.dp, vertical = 9.dp), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        Modifier.align(Alignment.BottomCenter).padding(start = 24.dp, end = 24.dp, bottom = 40.dp).background(Cor.asfalto, MaterialTheme.shapes.small).padding(horizontal = 14.dp, vertical = 9.dp), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                }
+                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.active) RoundButton(R.drawable.ic_bandeira, if (marked != null) "Fechar volta" else "Marcar volta", enabled = points.isNotEmpty(), size = 56.dp, on = marked != null, solid = true) {
+                            if (marked != null) finishLap(marked) else { points.lastOrNull()?.let { actions.openLap(it.second) }; haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                        }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                            val note = news
+                            when {
+                                note != null -> Note(note.first, note.second, Cor.faixa, Cor.asfalto)
+                                rival != null -> Note(if (rival.delta == 0) "Empate" else gap(kotlin.math.abs(rival.delta).toLong()) + if (rival.delta < 0) " à frente" else " atrás", "${rival.course.name}, melhor ${stopwatch(rival.course.best)}", Cor.asfalto, if (rival.delta <= 0) Cor.mata else Cor.alerta)
+                                marked != null -> Note("Volta: ${RideMetrics.km(Course.length(marked))} km", "Fecha sozinha quando você voltar aqui, ou toque na bandeira", Cor.asfalto, Cor.faixa)
+                            }
+                        }
+                        RoundButton(R.drawable.ic_musica, if (music) "Fechar música" else "Música", size = 56.dp, on = music, solid = true) { music = !music }
+                    }
+                    if (music) MusicBar(Modifier.fillMaxWidth())
                 }
                 if (milestone > 0) Text("$milestone km", Modifier.align(Alignment.Center).background(Cor.faixa, MaterialTheme.shapes.extraLarge).padding(horizontal = 28.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Cor.asfalto, style = figure(w * .17f))
             }
@@ -207,10 +254,19 @@ private fun Skyline(heights: List<Float>, color: Color, modifier: Modifier) = Ca
 internal fun Pill(text: String, modifier: Modifier = Modifier, back: Color = Cor.faixa, front: Color = Cor.asfalto, action: () -> Unit) =
     Button(action, modifier.heightIn(min = 68.dp), shape = CircleShape, contentPadding = PaddingValues(horizontal = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = back, contentColor = front)) { Text(text, style = MaterialTheme.typography.titleLarge, maxLines = 1, textAlign = TextAlign.Center) }
 
+private data class Rival(val course: Course, val delta: Int, val elapsed: Double)
+
+/** Recado curto sobre o mapa, legível de relance. */
 @Composable
-private fun RoundButton(icon: Int, label: String, enabled: Boolean = true, action: () -> Unit) =
-    Box(Modifier.size(64.dp).clip(CircleShape).background(Color.White.copy(alpha = if (enabled) .16f else .06f)).clickable(enabled, role = Role.Button, onClick = action).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), null, Modifier.size(28.dp), tint = Color.White.copy(alpha = if (enabled) 1f else .35f))
+private fun Note(title: String, detail: String, back: Color, front: Color) = Column(Modifier.background(back.copy(alpha = .94f), MaterialTheme.shapes.medium).padding(horizontal = 14.dp, vertical = 9.dp).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(title, color = front, style = figure(25.dp).copy(textAlign = TextAlign.Center, lineHeight = figure(30.dp).fontSize), maxLines = 2)
+    Text(detail, color = if (back == Cor.faixa) Cor.asfalto else Color.White, style = figure(13.dp).copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.em, textAlign = TextAlign.Center, lineHeight = figure(17.dp).fontSize), maxLines = 3, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun RoundButton(icon: Int, label: String, enabled: Boolean = true, size: Dp = 64.dp, on: Boolean = false, solid: Boolean = false, action: () -> Unit) =
+    Box(Modifier.size(size).clip(CircleShape).background(if (on) Cor.faixa else if (solid) Cor.asfalto.copy(alpha = .9f) else Color.White.copy(alpha = if (enabled) .16f else .06f)).clickable(enabled, role = Role.Button, onClick = action).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(28.dp), tint = if (on) Cor.asfalto else Color.White.copy(alpha = if (enabled) 1f else .35f))
     }
 
 /** Segurar finaliza direto. Um toque abre a pergunta, que também é o caminho do leitor de tela. */
