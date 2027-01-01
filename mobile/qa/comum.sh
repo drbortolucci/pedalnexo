@@ -28,10 +28,12 @@ PY
   adb exec-out screencap -p > "$out/falha.png"; return 1
 }
 capture() { sleep 2; dump; cp "$out/current.xml" "$out/$1.xml"; adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; echo "[$1] $(textos "$out/$1.xml")"; }
+# Procura o texto por até 5 leituras: em servidor lento a tela demora a aparecer.
 tap_label() {
-  dump
   local xy
-  xy="$(python3 - "$1" "$out/current.xml" <<'PY'
+  for _ in 1 2 3 4 5; do
+    dump
+    xy="$(python3 - "$1" "$out/current.xml" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[2]).iter('node'):
     if sys.argv[1] in (node.get('text'), node.get('content-desc')):
@@ -39,12 +41,13 @@ for node in ET.parse(sys.argv[2]).iter('node'):
         if c>a and d>b:
             print((a+c)//2,(b+d)//2)
             break
-else:
-    raise SystemExit('Missing UI label: '+sys.argv[1])
 PY
 )"
-  adb shell input tap $xy
-  sleep 1
+    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1; return 0; fi
+    sleep 2
+  done
+  echo "Missing UI label: $1. Na tela: $(textos "$out/current.xml")" >&2
+  foto falha; return 1
 }
 fechar_teclado() { sleep 1; if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent 4; sleep 1; fi; }
 # Cerca de 20 m por ponto, com altitude e velocidade (19,4 nós = 36 km/h).
