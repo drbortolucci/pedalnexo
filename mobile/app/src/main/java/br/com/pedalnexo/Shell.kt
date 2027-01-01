@@ -146,7 +146,7 @@ private fun LiveBar(ride: RideState, open: () -> Unit) =
 @Composable
 private fun Welcome(start: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Cor.asfalto).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { LivePoster(remember { PosterData.blank(1) }, Modifier.rotate(-3f).clip(MaterialTheme.shapes.extraLarge)) }
+        Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { BlankPoster(1, Modifier.rotate(-3f).clip(MaterialTheme.shapes.extraLarge)) }
         Text("Todo pedal merece um cartaz", Modifier.semantics { heading() }, color = Color.White, style = MaterialTheme.typography.displaySmall)
         Text("Pedale com o PedalNexo gravando. No fim, o seu percurso, a subida e a hora do dia viram uma arte que é só sua.", color = Color.White, style = MaterialTheme.typography.bodyLarge)
         Text("Nada é publicado. Você decide o que compartilhar.", color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodyMedium)
@@ -167,8 +167,7 @@ private fun Home(ride: RideState, actions: RideActions, account: Account, articl
         Title(if (ride.rides.isEmpty()) "O primeiro cartaz é seu" else "Seus cartazes")
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ride.rides.take(8).forEach { r -> PosterThumb(r, posterNumber(r, ride.rides), actions.track, Modifier.width(198.dp).clip(MaterialTheme.shapes.medium).clickable { showRide(r.id) }) }
-            val next = remember(ride.rides.size) { PosterData.blank(ride.rides.size + 1) }
-            LivePoster(next, Modifier.width(if (ride.rides.isEmpty()) 260.dp else 198.dp).clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Pedalar", onClick = pedal))
+            BlankPoster(ride.rides.size + 1, Modifier.width(if (ride.rides.isEmpty()) 260.dp else 198.dp).clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Pedalar", onClick = pedal))
         }
         Spacer(Modifier.height(6.dp))
         Title("Desafios de ${Challenges.month(System.currentTimeMillis())}")

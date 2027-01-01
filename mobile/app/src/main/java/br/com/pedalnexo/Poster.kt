@@ -259,3 +259,11 @@ internal fun PosterThumb(ride: RideSummary, number: Int, track: (String) -> List
         image?.let { Image(it.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
     }
 }
+
+/** O próximo cartaz, ainda em branco. Imagem pronta: numa lista que rola, redesenhar a cada quadro gasta à toa. */
+@Composable
+internal fun BlankPoster(number: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val image = remember(number) { Poster.bitmap(context, PosterData.blank(number), 720).asImageBitmap() }
+    Image(image, "Cartaz em branco, à espera do próximo pedal", modifier.aspectRatio(Poster.W / Poster.H), contentScale = ContentScale.Crop)
+}

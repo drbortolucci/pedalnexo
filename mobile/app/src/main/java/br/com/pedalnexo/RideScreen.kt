@@ -51,7 +51,7 @@ internal fun Collection(rides: List<RideSummary>, track: (String) -> List<TrackP
                     else "${rides.size} ${if (rides.size == 1) "pedal" else "pedais"}, ${oneDecimal(rides.sumOf { it.meters })} km e ${shortTime(rides.sumOf { it.seconds })} em movimento", color = Cor.giz)
             }
         }
-        if (rides.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { LivePoster(remember { PosterData.blank(1) }, Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)) } }
+        if (rides.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { BlankPoster(1, Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)) } }
         else items(rides, key = { it.id }) { ride -> PosterThumb(ride, posterNumber(ride, rides), track, Modifier.clip(MaterialTheme.shapes.medium).clickable { open(ride.id) }) }
     }
 

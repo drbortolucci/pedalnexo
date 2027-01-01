@@ -22,7 +22,7 @@ capture home
 tap_label 'Seu primeiro pedal de 50 km'
 capture materia
 tap_label 'Voltar para a revista'
-for _ in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; done
+for i in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; echo "rolagem $i"; done
 capture home-meio
 for _ in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; done
 capture home-fim
