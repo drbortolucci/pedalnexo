@@ -1,7 +1,7 @@
 name: Banco - contrato e isolamento
 on:
   push:
-    branches: ['claude/integracao-p0', 'claude/android-mapa', 'claude/premium']
+    branches: ['claude/integracao-p0', 'claude/android-mapa', 'claude/premium', 'claude/percursos']
   pull_request:
     paths: ['supabase/migrations/**', 'tests/banco/**', '.github/workflows/banco.yml']
 permissions:

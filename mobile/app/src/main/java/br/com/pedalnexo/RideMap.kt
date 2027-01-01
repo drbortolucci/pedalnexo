@@ -52,7 +52,7 @@ private val BRAZIL = LatLng(-15.8, -47.9)
  * Com [heading] o mapa gira e se inclina para o caminho à frente ficar em cima. */
 @Composable
 internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolean, fit: Boolean, description: String,
-    onGesture: () -> Unit, onCredits: () -> Unit, modifier: Modifier = Modifier, heading: Float? = null, overlay: @Composable androidx.compose.foundation.layout.BoxScope.(online: Boolean) -> Unit = {}) {
+    onGesture: () -> Unit, onCredits: () -> Unit, modifier: Modifier = Modifier, heading: Float? = null, course: Course? = null, ghost: LatLng? = null, overlay: @Composable androidx.compose.foundation.layout.BoxScope.(online: Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -119,6 +119,14 @@ internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolea
         style?.getSourceAs<GeoJsonSource>("posicao")?.setGeoJson(FeatureCollection.fromFeatures(
             if (position == null) emptyList() else listOf(Feature.fromGeometry(Point.fromLngLat(position.longitude, position.latitude)))))
     }
+    LaunchedEffect(style, course?.id) {
+        style?.getSourceAs<GeoJsonSource>("rota")?.setGeoJson(FeatureCollection.fromFeatures(
+            if (course == null) emptyList() else listOf(Feature.fromGeometry(LineString.fromLngLats(course.points.map { Point.fromLngLat(it.lon, it.lat) })))))
+    }
+    LaunchedEffect(style, ghost) {
+        style?.getSourceAs<GeoJsonSource>("fantasma")?.setGeoJson(FeatureCollection.fromFeatures(
+            if (ghost == null) emptyList() else listOf(Feature.fromGeometry(Point.fromLngLat(ghost.longitude, ghost.latitude)))))
+    }
     LaunchedEffect(map, position, heading, follow) {
         val m = map ?: return@LaunchedEffect
         if (!follow || position == null) return@LaunchedEffect
@@ -147,10 +155,12 @@ internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolea
 }
 
 private fun addRideLayers(style: Style) {
-    listOf("percurso", "inicio", "posicao").forEach { style.addSource(GeoJsonSource(it, FeatureCollection.fromFeatures(emptyList<Feature>()))) }
+    listOf("rota", "percurso", "inicio", "fantasma", "posicao").forEach { style.addSource(GeoJsonSource(it, FeatureCollection.fromFeatures(emptyList<Feature>()))) }
+    style.addLayer(LineLayer("rota-linha", "rota").withProperties(lineColor("#F4F6F1"), lineOpacity(.75f), lineWidth(5f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
     style.addLayer(LineLayer("percurso-borda", "percurso").withProperties(lineColor("#0E1412"), lineWidth(13f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
     style.addLayer(LineLayer("percurso-linha", "percurso").withProperties(lineColor("#F6C516"), lineWidth(7f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
     style.addLayer(CircleLayer("inicio-ponto", "inicio").withProperties(circleColor("#0E1412"), circleRadius(6f), circleStrokeColor("#F6C516"), circleStrokeWidth(3f)))
+    style.addLayer(CircleLayer("fantasma-ponto", "fantasma").withProperties(circleColor("#F4F6F1"), circleOpacity(.55f), circleRadius(10f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(3f)))
     style.addLayer(CircleLayer("posicao-halo", "posicao").withProperties(circleColor("#FFFFFF"), circleOpacity(.22f), circleRadius(24f)))
     style.addLayer(CircleLayer("posicao-ponto", "posicao").withProperties(circleColor("#B5302B"), circleRadius(10f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(4f)))
 }

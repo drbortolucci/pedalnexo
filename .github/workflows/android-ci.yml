@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: ['fix/android-qa-sprint-001', 'feature/android-app', 'ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa', 'claude/premium']
+    branches: ['fix/android-qa-sprint-001', 'feature/android-app', 'ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa', 'claude/premium', 'claude/percursos']
   pull_request:
     branches: ['feature/android-app', 'fix/android-qa-sprint-001']
   workflow_dispatch:

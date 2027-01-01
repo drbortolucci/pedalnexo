@@ -32,7 +32,7 @@ Envios e publicações recusados são apagados em 90 dias, e as fotos deles em a
 
 ## Seus direitos
 
-A Lei Geral de Proteção de Dados garante acesso, correção, exclusão e cancelamento da autorização. Use o formulário ao lado. Você também pode reclamar à Autoridade Nacional de Proteção de Dados.
+A Lei Geral de Proteção de Dados garante acesso, correção, exclusão e cancelamento da autorização. Em Sua conta, no site e no aplicativo, você baixa seus dados e exclui a conta na hora. Para o resto, use o formulário ao lado. Você também pode reclamar à Autoridade Nacional de Proteção de Dados.
 
-Última atualização: 15 de dezembro de 2026.`;
+Última atualização: 1º de janeiro de 2027.`;
 export default function P() { return <><Cabeca t="Política de privacidade" /><div className="larg secao dois"><div className="artigo"><Texto t={T} /></div><div className="pilha"><h2>Fazer um pedido</h2><Formulario tipo="privacidade" /></div></div></>; }

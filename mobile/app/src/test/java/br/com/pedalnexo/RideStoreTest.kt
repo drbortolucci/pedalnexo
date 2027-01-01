@@ -14,6 +14,28 @@ class RideStoreTest {
     private val start = 1_798_617_600_000L
     private fun store() = RideStore(File(folder.root, "rides"))
 
+    @Test fun erasedRideLeavesOnlyAMarkForTheAccount() {
+        val s = store(); s.append(id, TrackPoint(-23.3, -45.9, 0, 5f)); s.append(id, TrackPoint(-23.301, -45.9, 10, 8f)); assertTrue(s.finish(id, start, start + 20_000, 111.0))
+        assertTrue(s.erase(id, true, start + 90_000)); assertTrue(s.finished().isEmpty()); assertTrue(s.track(id).isEmpty())
+        val mark = org.json.JSONObject(s.payloads().single().json)
+        assertTrue(mark.getBoolean("excluida")); assertTrue(mark.isNull("trajeto")); assertEquals(0.0, mark.getDouble("distancia_m"), 0.0); assertEquals(20, mark.getInt("duracao_s"))
+        assertEquals(start + 90_000, s.payloads().single().updatedAt)
+    }
+    @Test fun withoutAccountNothingIsLeft() {
+        val s = store(); s.append(id, TrackPoint(-23.3, -45.9, 0, 5f)); s.finish(id, start, start + 20_000, 0.0)
+        assertTrue(s.erase(id, false, start)); assertTrue(File(folder.root, "rides").list()!!.isEmpty()); assertFalse(s.erase("../x", false, start))
+    }
+    @Test fun gpxKeepsPausesAsGaps() {
+        val g = Export.gpx("A & B", start, listOf(TrackPoint(-23.3, -45.9, 0, 5f, 600.0, 0), TrackPoint(-23.301, -45.9, 10, 5f, null, 0), TrackPoint(-23.302, -45.9, 70, 5f, null, 1)))
+        val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(g.byteInputStream())
+        assertEquals(2, doc.getElementsByTagName("trkseg").length); assertEquals(3, doc.getElementsByTagName("trkpt").length); assertEquals("A & B", doc.getElementsByTagName("name").item(0).textContent)
+        assertEquals(java.time.Instant.ofEpochMilli(start + 70_000).toString(), doc.getElementsByTagName("time").item(2).textContent)
+    }
+    @Test fun exportNeverIncludesOtherAccounts() {
+        store().append(id, TrackPoint(-23.3, -45.9, 0, 5f)); File(folder.root, "contas/$other/rides").mkdirs(); File(folder.root, "contas/$other/rides/$other.csv").writeText("x")
+        val out = java.io.ByteArrayOutputStream(); Export.zip(folder.root, out)
+        val zip = java.util.zip.ZipInputStream(out.toByteArray().inputStream()); assertEquals(listOf("rides/$id.csv"), generateSequence { zip.nextEntry }.map { it.name }.toList())
+    }
     @Test fun trackSurvivesRestartAndTruncatedLine() {
         assertTrue(store().append(id, TrackPoint(-23.3, -45.9, 0, 5f)))
         assertTrue(store().append(id, TrackPoint(-23.301, -45.9, 10, 8f)))

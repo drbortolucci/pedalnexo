@@ -82,3 +82,24 @@ select pg_temp.confere('conta apagada: todas entram', (select count(*)::text fro
 set role authenticated;
 select pg_temp.confere('pessoa comum não lista fotos sem uso', pg_temp.erro('select * from public.fotos_garagem_sem_uso()'), '42501');
 reset role;
+
+-- Excluir a própria conta e baixar os próprios dados
+insert into auth.users values (:'A');
+insert into public.bicicletas (id, usuario_id, dados) values ('a0000000-0000-4000-8000-0000000000e0', :'A', '{"nome":"Dela"}');
+set role anon; set request.jwt.claim.sub = '';
+select pg_temp.confere('visitante não exclui conta', pg_temp.erro('select public.excluir_minha_conta()'), '42501');
+select pg_temp.confere('visitante não baixa dados', pg_temp.erro('select public.meus_dados()'), '42501');
+reset role; set role authenticated; set request.jwt.claim.sub = :'A';
+select pg_temp.confere('baixa só o que é seu', (select (public.meus_dados() -> 'bicicletas' -> 0 -> 'dados' ->> 'nome') || '/' || jsonb_array_length(public.meus_dados() -> 'bicicletas')), 'Dela/1');
+set request.jwt.claims = '{}';
+select pg_temp.confere('sem senha recente não exclui', pg_temp.erro('select public.excluir_minha_conta()'), 'P0001');
+select set_config('request.jwt.claims', format('{"amr":[{"method":"password","timestamp":%s}]}', extract(epoch from now())::bigint - 3600), false) \g /dev/null
+select pg_temp.confere('senha de uma hora atrás não vale', pg_temp.erro('select public.excluir_minha_conta()'), 'P0001');
+select set_config('request.jwt.claims', format('{"amr":[{"method":"password","timestamp":%s}]}', extract(epoch from now())::bigint), false) \g /dev/null
+reset role; create function public.sou_admin() returns boolean language sql as 'select true'; set role authenticated;
+select pg_temp.confere('administrador não se exclui sem passar o painel', pg_temp.erro('select public.excluir_minha_conta()'), 'P0002');
+reset role; drop function public.sou_admin(); set role authenticated;
+select public.excluir_minha_conta() \g /dev/null
+reset role;
+select pg_temp.confere('a conta e a garagem dela somem', (select count(*) from auth.users where id = :'A') || '/' || (select count(*) from public.bicicletas where usuario_id = :'A'), '0/0');
+select pg_temp.confere('a outra conta continua', (select count(*)::text from auth.users where id = :'B'), '1');

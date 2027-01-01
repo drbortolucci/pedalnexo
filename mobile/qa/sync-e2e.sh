@@ -121,4 +121,27 @@ tap_label 'Remover bicicleta'; tap_label Remover
 esperar_sql 'bike removida da conta' 'select count(*) from public.bicicletas' 0
 igual 'foto apagada junto com a bike' "$(sql "select count(*) from storage.objects where bucket_id='garagem'")" 0
 igual 'pedalada preservada' "$(sql 'select count(*) from public.pedaladas where not excluida')" 1
+# Pedal apagado no app some da conta, só com a marca.
+tap_label Cartazes; sleep 3; dump
+xy="$(python3 - "$out/current.xml" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('content-desc', '').startswith('Cartaz número'))
+a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[0]+a[2])//2, (a[1]+a[3])//2)
+PY
+)"
+adb shell input tap $xy; sleep 4
+for _ in 1 2 3; do adb shell input swipe 540 1800 540 500 300; sleep 1; done
+capture sync-pedal-opcoes
+tap_label 'Apagar pedal'; tap_label Apagar
+esperar_sql 'pedal apagado na conta' 'select count(*) from public.pedaladas where not excluida or trajeto is not null or distancia_m > 0' 0
+# Excluir a conta: senha errada não apaga nada, a certa apaga tudo.
+tap_label Início; tap_label 'Minha conta'
+excluir() { tap_label 'Excluir minha conta'; tap_label 'Sua senha'; adb shell input text "$1"; fechar_teclado; tap_label 'Excluir para sempre'; }
+excluir senha-errada; aguardar_tela 'A senha não confere'
+igual 'senha errada não exclui' "$(sql "select count(*) from auth.users where id='$a'")" 1
+excluir "$senha"; aguardar_tela 'Conta excluída'
+capture sync-conta-excluida
+igual 'conta de Ana não existe mais' "$(sql "select (select count(*) from auth.users where id='$a') || '/' || (select count(*) from public.pedaladas where usuario_id='$a')")" 0/0
+igual 'conta de Bia continua' "$(sql "select count(*) from auth.users where id='$b'")" 1
+igual 'pasta da conta saiu do aparelho' "$(adb exec-out run-as "$pkg" ls files/contas | grep -c "$a" || true)" 0
 echo 'Ponta a ponta concluído.'

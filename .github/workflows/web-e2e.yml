@@ -1,7 +1,7 @@
 name: Web e2e - garagem com conta
 on:
   push:
-    branches: ['claude/integracao-p0', 'claude/android-mapa', 'claude/premium']
+    branches: ['claude/integracao-p0', 'claude/android-mapa', 'claude/premium', 'claude/percursos']
     paths: ['app/**', 'components/**', 'lib/**', 'package*.json', 'next.config.ts', 'supabase/migrations/**', 'tests/e2e/**', '.github/workflows/web-e2e.yml']
   workflow_dispatch:
 permissions:

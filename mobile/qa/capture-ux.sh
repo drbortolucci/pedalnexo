@@ -75,6 +75,9 @@ antes="$(pref rideMeters)"
 for i in 13 14 15; do ponto "$i"; done
 test "$antes" = "$(pref rideMeters)" || { echo 'Contou distância pausado' >&2; exit 1; }
 capture pedal-pausado
+tap_label 'Marcar volta'; tap_label Música
+capture pedal-volta-e-musica
+tap_label 'Fechar música'
 # Sem internet: aviso na tela e gravação continua.
 adb shell cmd connectivity airplane-mode enable; sleep 4
 tap_label Continuar; sleep 2
@@ -95,16 +98,22 @@ conferir active false
 capture pedal-cartaz
 for _ in 1 2; do adb shell input swipe 540 1700 540 600 300; sleep 1; done
 sleep 6; foto pedal-detalhe
+# O pedal vira percurso, e o próximo disputa com ele.
+tap_label 'Repetir este percurso'; capture percurso-nome
+tap_label 'Salvar percurso'
 tap_label 'Compartilhar cartaz'; sleep 4
 foto compartilhar
 adb shell input keyevent 4; sleep 2
 tap_label Fechar
 capture cartazes
+tap_label 'Percurso 1'; sleep 6; capture percurso
 # Segurar finaliza direto, e a barra amarela leva de volta ao pedal.
+for i in 1 1 1 1; do ponto "$i"; done
 tap_label Pedalar; sleep 5; conferir active true
 adb shell input keyevent 4; sleep 2; foto pedal-em-segundo-plano
 adb shell input tap "$((largura / 2))" "$botao_y"; sleep 3
-for i in $(seq 36 42); do ponto "$i"; done
+for i in $(seq 1 14); do ponto "$i"; done; foto disputa
+for i in $(seq 15 35); do ponto "$i"; done; sleep 1; foto disputa-fim
 tocar_centro; capture pedal-pausado-2
 read -r x y < <(python3 - "$out/current.xml" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
@@ -114,6 +123,8 @@ PY
 )
 adb shell input swipe "$x" "$y" "$x" "$y" 1600; sleep 5
 conferir active false
+capture recorde
+grep -q 'recorde por' "$out/recorde.xml" || { echo 'A segunda passagem não virou recorde' >&2; exit 1; }
 tap_label Fechar
 capture cartazes-dois
 tap_label Garagem

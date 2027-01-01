@@ -60,17 +60,17 @@ internal enum class Moment(val title: String, val sky: List<Long>, val sun: Long
 
 /** Tudo o que o desenho precisa. Sem percurso nem altitude o cartaz continua valendo, só que mais quieto. */
 internal class PosterData(val startedAt: Long, val seed: Long, val number: Int, val meters: Double, val seconds: Long,
-    val route: List<List<Pair<Float, Float>>>, val heights: List<Float>, val rise: Double, val blank: Boolean = false) {
+    val route: List<List<Pair<Float, Float>>>, val heights: List<Float>, val rise: Double, val blank: Boolean = false, val seal: String? = null) {
     val hour = Moment.hourOf(startedAt)
     val moment = Moment.at(hour)
     val description get() = if (blank) "Cartaz em branco, à espera do próximo pedal"
-        else "Cartaz número $number. ${moment.title}, ${oneDecimal(meters)} km em ${shortTime(seconds)}"
+        else "Cartaz número $number. ${moment.title}, ${oneDecimal(meters)} km em ${shortTime(seconds)}${if (seal != null) ". Recorde de percurso, $seal" else ""}"
 
     companion object {
-        fun of(ride: RideSummary, number: Int, points: List<TrackPoint>): PosterData {
+        fun of(ride: RideSummary, number: Int, points: List<TrackPoint>, seal: String? = null): PosterData {
             val altitudes = points.mapNotNull { it.altitude }
             return PosterData(ride.startedAt, ride.id.hashCode().toLong(), number, ride.meters, ride.seconds,
-                RideMetrics.outline(RideStore.thin(points, 400)), skyline(altitudes), if (altitudes.size > 1) altitudes.max() - altitudes.min() else 0.0)
+                RideMetrics.outline(RideStore.thin(points, 400)), skyline(altitudes), if (altitudes.size > 1) altitudes.max() - altitudes.min() else 0.0, false, seal)
         }
         fun blank(number: Int, now: Long = System.currentTimeMillis()) = PosterData(now, number.toLong(), number, 0.0, 0, emptyList(), emptyList(), 0.0, true)
         /** Altitudes viram uma serra de 0 a 1, suavizada porque a altitude do GPS oscila. */
@@ -131,6 +131,7 @@ internal object Poster {
         }
         if (d.blank) blankRoute(c, p, m) else route(c, p, d, m, progress)
         text(c, p, d, m, face, progress)
+        if (d.seal != null && progress > .85f) seal(c, p, d.seal, m, face, ((progress - .85f) / .15f).coerceIn(0f, 1f))
         c.restore()
     }
 
@@ -213,6 +214,17 @@ internal object Poster {
         c.drawText(shortTime((d.seconds * progress).toLong()), W - 48, H - 108, p); c.drawText(number, W - 48, H - 68, p)
     }
 
+    /** Carimbo de recorde, batido por último. */
+    private fun seal(c: Canvas, p: Paint, time: String, m: Moment, face: Typeface, grow: Float) {
+        c.save(); c.translate(W - 128, H - 262); c.rotate(-10f); c.scale(1.5f - .5f * grow, 1.5f - .5f * grow)
+        p.style = Paint.Style.FILL; p.color = 0xFFF6C516.toInt(); p.alpha = (255 * grow).toInt(); c.drawCircle(0f, 0f, 84f, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 4f; p.color = 0xFF0E1412.toInt(); p.alpha = (255 * grow).toInt(); c.drawCircle(0f, 0f, 73f, p)
+        p.style = Paint.Style.FILL; p.typeface = face; p.textAlign = Paint.Align.CENTER
+        p.fontVariationSettings = "'wght' 900"; p.textSize = if (time.length > 5) 32f else 42f; c.drawText(time, 0f, 8f, p)
+        p.fontVariationSettings = "'wght' 800"; p.textSize = 20f; c.drawText("Recorde", 0f, 36f, p)
+        c.restore()
+    }
+
     fun bitmap(context: Context, d: PosterData, width: Int): Bitmap {
         val out = Bitmap.createBitmap(width, (width * H / W).toInt(), Bitmap.Config.ARGB_8888)
         draw(Canvas(out), out.width.toFloat(), out.height.toFloat(), d, context.resources.getFont(R.font.overpass))
@@ -248,12 +260,12 @@ internal fun LivePoster(data: PosterData, modifier: Modifier = Modifier, progres
 
 /** Miniatura: lida do arquivo e desenhada fora da tela principal, guardada na memória. */
 @Composable
-internal fun PosterThumb(ride: RideSummary, number: Int, track: (String) -> List<TrackPoint>, modifier: Modifier = Modifier) {
+internal fun PosterThumb(ride: RideSummary, number: Int, track: (String) -> List<TrackPoint>, seal: String? = null, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val key = "${ride.id}/$number/${ride.meters}"
+    val key = "${ride.id}/$number/${ride.meters}/$seal"
     var image by remember(key) { mutableStateOf(Poster.cache.get(key)) }
     LaunchedEffect(key) {
-        if (image == null) image = withContext(Dispatchers.IO) { Poster.bitmap(context, PosterData.of(ride, number, track(ride.id)), 480) }.also { Poster.cache.put(key, it) }
+        if (image == null) image = withContext(Dispatchers.IO) { Poster.bitmap(context, PosterData.of(ride, number, track(ride.id), seal), 480) }.also { Poster.cache.put(key, it) }
     }
     val moment = Moment.at(Moment.hourOf(ride.startedAt))
     Box(modifier.aspectRatio(Poster.W / Poster.H).background(moment.panel).semantics { contentDescription = "Cartaz número $number. ${moment.title}, ${oneDecimal(ride.meters)} km em ${shortTime(ride.seconds)}" }) {

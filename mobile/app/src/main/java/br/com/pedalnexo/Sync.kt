@@ -82,6 +82,19 @@ internal class Auth(private val http: Http) {
         if (r.code in 400..403) return null
         throw IOException("auth ${r.code}")
     }
+    /** Nulo quando deu certo. Entra de novo com a senha: o servidor só apaga com senha digitada há pouco. */
+    fun deleteAccount(s: Session, password: String, now: Long): String? {
+        val fresh = when (val r = signIn(s.email, password, now)) { is SignIn.Ok -> r.session; is SignIn.Fail -> return if (r.message.startsWith("E-mail ou senha")) "A senha não confere." else r.message }
+        if (fresh.userId != s.userId) return "Essa senha é de outra conta."
+        return try {
+            val r = http.send("POST", "/rest/v1/rpc/excluir_minha_conta", "{}", fresh.access, null)
+            when {
+                r.ok -> null
+                r.body.contains("conta administradora") -> "Esta conta administra o painel. Passe a administração antes de excluir."
+                else -> "Não foi possível excluir agora. Nada foi apagado. Tente de novo ou peça pela página de privacidade do site."
+            }
+        } catch (_: IOException) { "Sem conexão. Nada foi apagado. Tente de novo com internet." }
+    }
     fun signOut(s: Session) { try { http.send("POST", "/auth/v1/logout?scope=local", "{}", s.access, null) } catch (_: IOException) { } }
 }
 
@@ -90,13 +103,14 @@ internal class Space(filesDir: File, val userId: String?) {
     val root: File = if (userId == null) filesDir else File(filesDir, "contas/$userId")
     val rides = RideStore(File(root, "rides"))
     val garage = GarageStore(File(root, "garage"))
+    val courses = CourseStore(File(root, "percursos"))
     val marks = File(root, "sync.json")
     /** Ao entrar, o que foi feito sem conta passa para a conta. Repetir depois de uma queda continua de onde parou. */
     fun adopt(from: Space) {
         if (from.root == root) return
         val mine = garage.load()
         from.garage.load().filter { b -> mine.none { it.id == b.id } }.forEach { garage.put(it) }
-        for (name in listOf("garage", "rides")) File(from.root, name).listFiles()?.forEach { f ->
+        for (name in listOf("garage", "rides", "percursos")) File(from.root, name).listFiles()?.forEach { f ->
             if (f.name == "garagem.json" || f.name.endsWith(".tmp")) return@forEach
             val to = File(File(root, name).apply { mkdirs() }, f.name)
             if (to.exists() || f.renameTo(to)) f.delete()
