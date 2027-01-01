@@ -41,11 +41,11 @@ import org.maplibre.android.geometry.LatLng
 
 internal data class RideState(val active: Boolean, val paused: Boolean, val meters: Double, val status: String,
     val precise: Boolean, val permissionDenied: Boolean, val rides: List<RideSummary>, val bikes: List<Bike>, val bikeId: String?,
-    val courses: List<Course>, val lapFrom: Long?, val rideId: String?, val seconds: () -> Long)
+    val courses: List<Course>, val lapFrom: Long?, val rideId: String?, val voice: Boolean, val goal: Int, val seconds: () -> Long)
 internal class RideActions(val start: () -> Unit, val pause: () -> Unit, val resume: () -> Unit, val finish: () -> Unit,
     val appSettings: () -> Unit, val gpsSettings: () -> Unit, val credits: () -> Unit, val track: (String) -> List<TrackPoint>,
     val chooseBike: (String?) -> Unit, val linkBike: (String, String?) -> Unit,
-    val openLap: (Long?) -> Unit, val closeLap: (List<TrackPoint>) -> Course?, val saveCourse: (Course) -> Boolean, val removeCourse: (String) -> Unit, val eraseRide: (String) -> Boolean)
+    val openLap: (Long?) -> Unit, val closeLap: (List<TrackPoint>) -> Course?, val saveCourse: (Course) -> Boolean, val removeCourse: (String) -> Unit, val eraseRide: (String) -> Boolean, val setVoice: (Boolean) -> Unit, val setGoal: (Int) -> Unit)
 
 /**
  * O pedal em tela cheia. Tudo cabe sem rolar: o mapa ocupa o que sobra, e os números têm tamanho
@@ -170,9 +170,9 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
                                 marked != null -> Note("Volta: ${RideMetrics.km(Course.length(marked))} km", "Fecha sozinha quando você voltar aqui, ou toque na bandeira", Cor.asfalto, Cor.faixa)
                             }
                         }
-                        RoundButton(R.drawable.ic_musica, if (music) "Fechar música" else "Música", size = 56.dp, on = music, solid = true) { music = !music }
+                        RoundButton(R.drawable.ic_musica, if (music) "Fechar som" else "Música e voz", size = 56.dp, on = music, solid = true) { music = !music }
                     }
-                    if (music) MusicBar(Modifier.fillMaxWidth())
+                    if (music) MusicBar(state.voice, actions.setVoice, Modifier.fillMaxWidth())
                 }
                 if (milestone > 0) Text("$milestone km", Modifier.align(Alignment.Center).background(Cor.faixa, MaterialTheme.shapes.extraLarge).padding(horizontal = 28.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Cor.asfalto, style = figure(w * .17f))
             }

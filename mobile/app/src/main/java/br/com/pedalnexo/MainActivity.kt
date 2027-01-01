@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
         val bike = prefs.getString("bikeId", null).takeIf { id -> bikes.any { it.id == id } } ?: bikes.firstOrNull()?.id.takeIf { bikes.size == 1 }
         if (root != prefs.getString("root", null) || bike != prefs.getString("bikeId", null)) prefs.edit().putString("root", root).putString("bikeId", bike).apply()
     }
+    private var voice by mutableStateOf(true)
+    private var goal by mutableIntStateOf(0)
     private var status by mutableStateOf("Pronto para pedalar")
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -61,6 +63,7 @@ class MainActivity : ComponentActivity() {
         // Sem justificativa a mostrar depois da recusa, o Android não pergunta mais: só pelas configurações.
         else permissionDenied = !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
     }
+    private val notices = registerForActivityResult(ActivityResultContracts.RequestPermission()) { startRide() }
     private fun refresh() {
         val wasActive = active
         precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -77,6 +80,7 @@ class MainActivity : ComponentActivity() {
         if (nowActive) prefs.getString("rideId", null)?.let { RideLive.load(it, store) }
         meters = Double.fromBits(prefs.getLong("rideMeters", 0))
         bikeId = prefs.getString("bikeId", null)
+        voice = prefs.getBoolean("voz", true); goal = prefs.getInt("meta", 0)
         status = prefs.getString("status", "Pronto para pedalar") ?: "Pronto para pedalar"
     }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,15 +92,15 @@ class MainActivity : ComponentActivity() {
         refresh()
         setContent {
             PedalTheme {
-                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId, courses, lapFrom, if (active) prefs.getString("rideId", null) else null) { prefs.activeSeconds(System.currentTimeMillis()) },
+                PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId, courses, lapFrom, if (active) prefs.getString("rideId", null) else null, voice, goal) { prefs.activeSeconds(System.currentTimeMillis()) },
                     RideActions(::requestRide, { command("pause") }, { command("resume") }, { command("finish") },
                         { open(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) },
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
                         { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, { store.track(it) },
                         { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } },
-                        ::openLap, ::closeLap, ::saveCourse, { account.space.courses.remove(it); courses = account.space.courses.load() }) { id ->
+                        ::openLap, ::closeLap, ::saveCourse, { account.space.courses.remove(it); courses = account.space.courses.load() }, { id ->
                         store.erase(id, account.space.userId != null, System.currentTimeMillis()).also { rides = store.finished(); account.sync(true) }
-                    },
+                    }, { prefs.edit().putBoolean("voz", it).apply() }) { prefs.edit().putInt("meta", it).apply() },
                     GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account,
                     !prefs.getBoolean("boasVindas", false), { prefs.edit().putBoolean("boasVindas", true).apply() }, ::openPortal) { open(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
             }
@@ -139,8 +143,12 @@ class MainActivity : ComponentActivity() {
     private fun open(intent: Intent): Boolean = try { startActivity(intent); true } catch (_: ActivityNotFoundException) { false }
     private fun openPortal(path: String): Boolean = open(Intent(Intent.ACTION_VIEW, Uri.parse("https://pedalnexo.com.br$path")))
     private fun requestRide() {
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startRide()
-        else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            // Uma vez só: sem avisos o pedal grava igual, só não aparece na tela bloqueada.
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("avisoPedido", false) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                prefs.edit().putBoolean("avisoPedido", true).apply(); notices.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else startRide()
+        } else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     private fun startRide() {
         // Permissão devolvida durante uma pausa: a pessoa pediu para continuar, não para começar outro pedal.

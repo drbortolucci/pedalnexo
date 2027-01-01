@@ -17,6 +17,50 @@ class RideService : Service(), LocationListener {
     private var segment = -1
     private val guard = JumpGuard()
     private var jump: Location? = null
+    private var voice: Voice? = null
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var hunt: Hunt? = null
+    private var huntKey = ""
+    private var told = 0
+    private var noticeAt = 0L
+
+    /** Disputa acompanhada aqui também, para a voz avisar com a tela apagada. Só a fila mexe em [hunt]. */
+    private fun announce(points: List<TrackPoint>, km: Int?) {
+        if (!prefs.getBoolean("voz", true)) return
+        val id = prefs.getString("rideId", null) ?: return
+        val dir = java.io.File(prefs.getString("root", null) ?: filesDir.path, "percursos")
+        val seconds = prefs.activeSeconds(System.currentTimeMillis())
+        val meters = Double.fromBits(prefs.getLong("rideMeters", 0))
+        try { worker.execute {
+            val key = "$id/${dir.lastModified()}"
+            if (key != huntKey) { huntKey = key; hunt = Hunt(CourseStore(dir).load(), id).feed(points); told = hunt!!.laps.size }
+            val h = hunt!!.feed(points)
+            val lap = h.laps.drop(told).lastOrNull()
+            told = h.laps.size
+            val text = when {
+                lap != null -> Speech.lap(lap)
+                km != null -> Speech.kilometer(km, seconds, RideMetrics.averageKmh(meters, seconds), h.leader?.delta?.let { Math.round(it).toInt() })
+                else -> null
+            }
+            if (text != null) main.post { if (prefs.getBoolean("active", false)) (voice ?: Voice(this).also { voice = it }).say(text) }
+        } } catch (_: java.util.concurrent.RejectedExecutionException) { }
+    }
+    private fun notice(paused: Boolean): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val action = if (paused) "resume" else "pause"
+        val press = PendingIntent.getService(this, if (paused) 2 else 1, Intent(this, RideService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
+        val meters = if (prefs.getBoolean("active", false)) Double.fromBits(prefs.getLong("rideMeters", 0)) else 0.0
+        val now = System.currentTimeMillis()
+        val seconds = prefs.activeSeconds(now)
+        return Notification.Builder(this, "ride").setSmallIcon(R.drawable.ic_pedal).setColor(0xFFF6C516.toInt())
+            .setContentTitle(if (paused) "Pedal pausado, ${RideMetrics.km(meters)} km" else "${RideMetrics.km(meters)} km")
+            .setContentText(if (paused) stopwatch(seconds) else "Média de ${RideMetrics.kmh(RideMetrics.averageKmh(meters, seconds))} km/h")
+            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_WORKOUT)
+            // O relógio anda sozinho no sistema, sem o app acordar a cada segundo.
+            .setShowWhen(!paused).setUsesChronometer(!paused).setWhen(now - seconds * 1000)
+            .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, if (paused) R.drawable.ic_tocar else R.drawable.ic_pausar), if (paused) "Continuar" else "Pausar", press).build()).build()
+    }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
@@ -76,11 +120,8 @@ class RideService : Service(), LocationListener {
                 maxOf(0, System.currentTimeMillis() - pausedAt)).putLong("pausedAt", 0).commit()
         }
         val paused = active && prefs.getLong("pausedAt", 0) > 0
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try {
-            startForeground(41, Notification.Builder(this, "ride").setSmallIcon(R.drawable.ic_pedal)
-                .setContentTitle("PedalNexo").setContentText(if (paused) "Pedal pausado" else "Registrando pedal")
-                .setContentIntent(open).setOngoing(true).build())
+            startForeground(41, notice(paused))
             RideLive.serviceRunning = true
         } catch (e: SecurityException) {
             prefs.edit().putString("status", "Não foi possível iniciar GPS; sessão preservada.").commit()
@@ -169,6 +210,10 @@ class RideService : Service(), LocationListener {
         if (prefs.edit().putLong("rideMeters", meters.toBits()).commit()) {
             last = location
             record(location, speed, false)
+            val km = (meters / 1000).toInt()
+            announce(RideLive.points, km.takeIf { it > (previousMeters / 1000).toInt() })
+            // A cada 5 segundos basta para a tela bloqueada e poupa bateria.
+            if (SystemClock.elapsedRealtime() - noticeAt > 5_000) { noticeAt = SystemClock.elapsedRealtime(); getSystemService(NotificationManager::class.java).notify(41, notice(false)) }
         } else {
             // A failed disk write can still mutate the in-memory preference.
             // Restore the previous total and retain the anchor for retry.
@@ -213,6 +258,7 @@ class RideService : Service(), LocationListener {
             tracking = false
             last = null
             RideLive.serviceRunning = false
+            worker.shutdown(); voice?.close(); voice = null
             RideLive.stopped()
             super.onDestroy()
         }

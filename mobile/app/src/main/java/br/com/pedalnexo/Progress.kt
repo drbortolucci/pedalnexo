@@ -26,6 +26,22 @@ internal object Progress {
         while (at in weeks) { count++; at = at.minusWeeks(1) }
         return Week(days, day(now).dayOfWeek.value - 1, count)
     }
+    data class Period(val label: String, val name: String, val meters: Double, val seconds: Long, val rides: Int)
+    /** As últimas 12 semanas ou meses, do mais antigo ao atual, inclusive os vazios: parar também faz parte da história. */
+    fun periods(rides: List<RideSummary>, now: Long, months: Boolean, count: Int = 12): List<Period> {
+        val own = rides.filter { it.startedAt <= now }
+        val today = day(now)
+        fun start(d: LocalDate) = if (months) d.withDayOfMonth(1) else monday(d)
+        val groups = own.groupBy { start(day(it.startedAt)) }
+        return List(count) { i ->
+            val back = (count - 1 - i).toLong()
+            val from = if (months) start(today).minusMonths(back) else start(today).minusWeeks(back)
+            val mine = groups[from].orEmpty()
+            fun text(pattern: String, d: LocalDate) = java.time.format.DateTimeFormatter.ofPattern(pattern, PT_BR).format(d).replace(".", "")
+            val name = if (months) text("MMMM 'de' yyyy", from).replaceFirstChar { it.uppercase() } else if (back == 0L) "Esta semana" else "${text("d MMM", from)} a ${text("d MMM", from.plusDays(6))}"
+            Period(if (months) text("MMM", from) else text("d/M", from), name, mine.sumOf { it.meters }, mine.sumOf { it.seconds }, mine.size)
+        }
+    }
     /** Compara só com o que veio antes, para a conquista continuar verdadeira ao rever um pedal antigo. */
     fun conquests(ride: RideSummary, rides: List<RideSummary>): List<String> {
         if (ride.meters < REAL) return emptyList()

@@ -1,7 +1,6 @@
 package br.com.pedalnexo
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -25,8 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.core.content.FileProvider
-import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -96,9 +93,11 @@ internal fun shortTime(seconds: Long): String = when {
 internal fun posterNumber(ride: RideSummary, rides: List<RideSummary>): Int = rides.count { it.startedAt < ride.startedAt } + 1
 
 /** Um desenho só para a tela, a miniatura e a imagem compartilhada. */
-internal object Poster {
-    const val W = 720f
-    const val H = 960f
+private const val W = 720f
+/** [top] e [bottom] são as faixas que as redes cobrem com os próprios botões: nelas não entra texto. */
+private class Painter(val H: Float, val top: Float, val bottom: Float, val story: Boolean) {
+    /** Sobe a serra junto com o texto. */
+    private val lift = if (story) .055f else 0f
 
     fun draw(c: Canvas, width: Float, height: Float, d: PosterData, face: Typeface, progress: Float = 1f) {
         val m = d.moment
@@ -122,10 +121,10 @@ internal object Poster {
         p.alpha = 41; c.drawCircle(sx, sy, radius * 1.75f, p)
         p.alpha = 56; c.drawCircle(sx, sy, radius * 1.35f, p)
         p.alpha = 255; c.drawCircle(sx, sy, radius, p)
-        ridge(c, p, .66f, .20f, m.far, hills(random))
-        ridge(c, p, .71f, .15f, m.mid, hills(random))
-        if (d.heights.isEmpty()) ridge(c, p, .735f, .04f, m.front, hills(random))
-        else ridge(c, p, .735f, (.05 + .13 * min(1.0, d.rise / 400)).toFloat(), m.front) { x ->
+        ridge(c, p, .66f - lift, .20f, m.far, hills(random))
+        ridge(c, p, .71f - lift, .15f, m.mid, hills(random))
+        if (d.heights.isEmpty()) ridge(c, p, .735f - lift, .04f, m.front, hills(random))
+        else ridge(c, p, .735f - lift, (.05 + .13 * min(1.0, d.rise / 400)).toFloat(), m.front) { x ->
             val at = x * (d.heights.size - 1); val a = at.toInt(); val b = min(a + 1, d.heights.size - 1)
             d.heights[a] + (d.heights[b] - d.heights[a]) * (at - a)
         }
@@ -158,9 +157,9 @@ internal object Poster {
         if (all.size < 2) return
         val x0 = all.minOf { it.first }; val y0 = all.minOf { it.second }
         val w = max(all.maxOf { it.first } - x0, .001f); val h = max(all.maxOf { it.second } - y0, .001f)
-        val boxW = W * .66f; val boxH = H * .38f
+        val boxW = W * .66f; val boxH = H * if (story) .33f else .38f
         val scale = min(boxW / w, boxH / h)
-        val ox = (W - w * scale) / 2; val oy = H * .14f + (boxH - h * scale) / 2
+        val ox = (W - w * scale) / 2; val oy = H * .14f + top * .8f + (boxH - h * scale) / 2
         fun x(q: Pair<Float, Float>) = ox + (q.first - x0) * scale
         fun y(q: Pair<Float, Float>) = oy + (q.second - y0) * scale
         var left = (all.size * progress).toInt()
@@ -191,32 +190,32 @@ internal object Poster {
             p.textSize = size; p.fontVariationSettings = "'wght' $weight"; p.color = color.toInt(); p.alpha = alpha; p.textAlign = align
         }
         val white = 0xFFFFFFFF
-        font(27f, 900, m.top); c.drawText("PedalNexo", 48f, 76f, p)
+        font(27f, 900, m.top); c.drawText(if (story) "pedalnexo.com.br" else "PedalNexo", 48f, 76f + top, p)
         font(25f, 600, m.top, 217, Paint.Align.RIGHT)
-        c.drawText(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", PT_BR).format(Instant.ofEpochMilli(d.startedAt).atZone(ZoneId.systemDefault())).replace(".", ""), W - 48, 76f, p)
+        c.drawText(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", PT_BR).format(Instant.ofEpochMilli(d.startedAt).atZone(ZoneId.systemDefault())).replace(".", ""), W - 48, 76f + top, p)
         val number = "Nº " + String.format(PT_BR, "%03d", d.number)
         if (d.blank) {
             font(62f, 900, white); c.drawText("Falta o seu", 46f, H - 130, p); c.drawText("percurso", 46f, H - 66, p)
             font(27f, 700, white, 217, Paint.Align.RIGHT); c.drawText(number, W - 48, H - 68, p)
             return
         }
-        font(28f, 700, white); c.drawText(m.title, 48f, H - 182, p)
+        font(28f, 700, white); c.drawText(m.title, 48f, H - bottom - 182, p)
         val km = oneDecimal(d.meters * progress)
         font(128f, 900, white)
         // O tamanho é o do número final, para não pular durante a contagem.
         val room = W - 300
         val full = p.measureText(oneDecimal(d.meters))
         if (full > room) p.textSize = 128f * room / full
-        c.drawText(km, 42f, H - 66, p)
+        c.drawText(km, 42f, H - bottom - 66, p)
         val end = 54 + p.measureText(km)
-        font(38f, 800, white); c.drawText("km", end, H - 66, p)
+        font(38f, 800, white); c.drawText("km", end, H - bottom - 66, p)
         font(27f, 700, white, 217, Paint.Align.RIGHT)
-        c.drawText(shortTime((d.seconds * progress).toLong()), W - 48, H - 108, p); c.drawText(number, W - 48, H - 68, p)
+        c.drawText(shortTime((d.seconds * progress).toLong()), W - 48, H - bottom - 108, p); c.drawText(number, W - 48, H - bottom - 68, p)
     }
 
     /** Carimbo de recorde, batido por último. */
     private fun seal(c: Canvas, p: Paint, time: String, m: Moment, face: Typeface, grow: Float) {
-        c.save(); c.translate(W - 128, H - 262); c.rotate(-10f); c.scale(1.5f - .5f * grow, 1.5f - .5f * grow)
+        c.save(); c.translate(W - 128, H - bottom - 262); c.rotate(-10f); c.scale(1.5f - .5f * grow, 1.5f - .5f * grow)
         p.style = Paint.Style.FILL; p.color = 0xFFF6C516.toInt(); p.alpha = (255 * grow).toInt(); c.drawCircle(0f, 0f, 84f, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = 4f; p.color = 0xFF0E1412.toInt(); p.alpha = (255 * grow).toInt(); c.drawCircle(0f, 0f, 73f, p)
         p.style = Paint.Style.FILL; p.typeface = face; p.textAlign = Paint.Align.CENTER
@@ -224,26 +223,29 @@ internal object Poster {
         p.fontVariationSettings = "'wght' 800"; p.textSize = 20f; c.drawText("Recorde", 0f, 36f, p)
         c.restore()
     }
+}
+internal object Poster {
+    const val W = 720f
+    const val H = 960f
+    private val card = Painter(H, 0f, 0f, false)
+    private val story = Painter(1280f, 130f, 170f, true)
+    fun draw(c: Canvas, width: Float, height: Float, d: PosterData, face: Typeface, progress: Float = 1f, story: Boolean = false) =
+        (if (story) this.story else card).draw(c, width, height, d, face, progress)
 
-    fun bitmap(context: Context, d: PosterData, width: Int): Bitmap {
-        val out = Bitmap.createBitmap(width, (width * H / W).toInt(), Bitmap.Config.ARGB_8888)
-        draw(Canvas(out), out.width.toFloat(), out.height.toFloat(), d, context.resources.getFont(R.font.overpass))
+    fun bitmap(context: Context, d: PosterData, width: Int, story: Boolean = false): Bitmap {
+        val out = Bitmap.createBitmap(width, if (story) width * 16 / 9 else (width * H / W).toInt(), Bitmap.Config.ARGB_8888)
+        draw(Canvas(out), out.width.toFloat(), out.height.toFloat(), d, context.resources.getFont(R.font.overpass), story = story)
         return out
     }
     /** Grava a imagem e abre o compartilhamento do Android. Só sai do aparelho se a pessoa escolher para onde. */
-    suspend fun share(context: Context, d: PosterData): Boolean {
-        val uri = withContext(Dispatchers.IO) {
-            try {
-                val dir = File(context.cacheDir, "cartazes").apply { mkdirs() }
-                val file = File(dir, "pedalnexo-${d.number}.png")
-                val image = bitmap(context, d, 1080)
-                file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                FileProvider.getUriForFile(context, "${context.packageName}.cartazes", file)
-            } catch (_: IOException) { null }
-        } ?: return false
-        val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        send.clipData = android.content.ClipData.newRawUri("Cartaz", uri)
-        return try { context.startActivity(Intent.createChooser(send, "Compartilhar cartaz")); true } catch (_: android.content.ActivityNotFoundException) { false }
+    suspend fun share(context: Context, d: PosterData, story: Boolean): Boolean =
+        Export.share(context, if (story) "pedalnexo-${d.number}-story.png" else "pedalnexo-${d.number}.png", "image/png", "Compartilhar") { file ->
+            val image = bitmap(context, d, 1080, story)
+            file.outputStream().use { if (!image.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("imagem") }
+        }
+    suspend fun shareVideo(context: Context, d: PosterData, step: (Int) -> Unit): Boolean {
+        val face = context.resources.getFont(R.font.overpass)
+        return Export.share(context, "pedalnexo-${d.number}.mp4", "video/mp4", "Compartilhar") { Video.write(it, d, face, step) }
     }
     val cache = LruCache<String, Bitmap>(40)
 }
