@@ -63,7 +63,7 @@ private val Colors = darkColorScheme(
     surfaceContainerLowest = Cor.asfalto, surfaceContainerLow = Cor.piso, surfaceContainer = Cor.piso, surfaceContainerHigh = Cor.pisoAlto, surfaceContainerHighest = Cor.pisoAlto)
 @Composable
 internal fun PedalTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = Colors, typography = Type,
-    shapes = Shapes(extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), content = content)
+    shapes = Shapes(extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp))) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Cor.tinta, content = content) }
 
 /** Bike original PedalNexo, no lugar da foto que a pessoa ainda não colocou. */
 @Composable

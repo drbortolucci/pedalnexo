@@ -5,7 +5,7 @@ out=mobile/qa/evidence-sync
 pkg=br.com.pedalnexo
 api=http://127.0.0.1:54321
 mkdir -p "$out"
-trap 'adb logcat -d -t 2000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
+trap 'adb logcat -d | grep -E "FATAL|AndroidRuntime|MapLibre|Mbgl.*(rror|ERROR)" | tail -40 >&2 || true; adb logcat -d -t 2000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
 source "$(dirname "$0")/comum.sh"
 sql() { psql "$DB_URL" -qtAc "$1"; }
 igual() { if [ "$2" != "$3" ]; then echo "FALHA $1: esperado '$3', veio '$2'" >&2; diagnostico; exit 1; fi; echo "OK $1: $2"; }

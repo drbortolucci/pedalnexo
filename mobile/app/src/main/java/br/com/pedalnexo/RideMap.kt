@@ -42,7 +42,8 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-private const val STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
+/** Cartografia própria sobre os dados do OpenStreetMap: noturna, com as ciclovias em destaque. */
+private const val STYLE_URL = "asset://mapa.json"
 /** Sem internet na primeira abertura não há estilo salvo: fundo liso, e o traçado aparece do mesmo jeito. */
 private const val BLANK_STYLE = """{"version":8,"sources":{},"layers":[{"id":"fundo","type":"background","paint":{"background-color":"#18211D"}}]}"""
 private val BRAZIL = LatLng(-15.8, -47.9)

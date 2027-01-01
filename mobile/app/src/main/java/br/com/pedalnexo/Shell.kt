@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -144,8 +145,7 @@ private fun LiveBar(ride: RideState, open: () -> Unit) =
 
 @Composable
 private fun Welcome(start: () -> Unit) {
-    val moment = remember { Moment.now() }
-    Column(Modifier.fillMaxSize().background(moment.panel).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().background(Cor.asfalto).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { LivePoster(remember { PosterData.blank(1) }, Modifier.rotate(-3f).clip(MaterialTheme.shapes.extraLarge)) }
         Text("Todo pedal merece um cartaz", Modifier.semantics { heading() }, color = Color.White, style = MaterialTheme.typography.displaySmall)
         Text("Pedale com o PedalNexo gravando. No fim, o seu percurso, a subida e a hora do dia viram uma arte que é só sua.", color = Color.White, style = MaterialTheme.typography.bodyLarge)
@@ -186,11 +186,12 @@ private fun Home(ride: RideState, actions: RideActions, account: Account, articl
         if (articles.size > 1) { Spacer(Modifier.height(6.dp)); Title("Mais da revista"); MagazineShelf(articles.drop(1), read) }
         Spacer(Modifier.height(40.dp))
     }
-    // Fica no lugar enquanto a capa passa por baixo.
-    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Cor.asfalto.copy(alpha = .8f), Color.Transparent))).statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().graphicsLayer { translationY = -scroll.value.toFloat() }.statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("PedalNexo", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black))
         TextButton(openAccount, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(painterResource(R.drawable.ic_conta), null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(if (account.email == null) "Entrar" else "Minha conta") }
     }
+    // Os ícones do sistema continuam legíveis quando o conteúdo passa por baixo.
+    Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Cor.asfalto.copy(alpha = .6f)))
 }
 
 @Composable
@@ -244,8 +245,8 @@ private fun Explore(scroll: ScrollState, open: (String) -> Unit) {
 }
 @Composable
 private fun Tile(item: PortalDestination, scene: String, modifier: Modifier, open: (String) -> Unit) = Box(modifier.height(206.dp).clip(MaterialTheme.shapes.large).clickable { open(item.path) }) {
-    if (scene.isEmpty()) BikeDrawing(Modifier.fillMaxSize().background(Cor.ciclofaixa).padding(bottom = 50.dp)) else Scene(scene, Modifier.fillMaxSize())
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.3f to Color.Transparent, .75f to Cor.asfalto.copy(alpha = .85f), 1f to Cor.asfalto)))
+    if (scene.isEmpty()) BikeDrawing(Modifier.fillMaxSize().background(Cor.ciclofaixa).padding(bottom = 50.dp)) else Scene(scene, Modifier.fillMaxSize().padding(bottom = 1.dp))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.38f to Color.Transparent, .78f to Cor.asfalto.copy(alpha = .88f), 1f to Cor.asfalto)))
     Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
         Text(item.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
         Text(item.description, color = Cor.tinta, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

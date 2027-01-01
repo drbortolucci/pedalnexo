@@ -94,7 +94,7 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
         if (state.active && km > seen) { milestone = km; haptic.performHapticFeedback(HapticFeedbackType.LongPress); seen = km; delay(3500); milestone = 0 } else seen = km
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(moment.panel)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(moment.panel).pointerInput(Unit) {}) {
         val w = maxWidth
         val h = maxHeight
         val short = h < 620.dp
@@ -117,12 +117,12 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 if (numbers && state.active) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
                     val big = minOf(w * .25f, h * .11f)
-                    BigFigure("Distância, km", RideMetrics.km(state.meters), big)
-                    BigFigure("Tempo", RideMetrics.clock(seconds), big)
+                    BigFigure("quilômetros", RideMetrics.km(state.meters), big * 1.25f)
+                    BigFigure("tempo", stopwatch(seconds), if (seconds < 3600) big * 1.25f else big)
                 } else RideMap(points, fix?.let { LatLng(it.lat, it.lon) }, follow, false,
                     if (fix == null) "Mapa, posição ainda desconhecida" else "Mapa com a sua posição e o percurso",
                     { follow = false }, actions.credits, Modifier.fillMaxSize(), if (state.active) fix?.bearing else null) { online ->
-                    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(56.dp).background(Brush.verticalGradient(listOf(moment.panel, moment.panel.copy(alpha = 0f)))))
+                    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(36.dp).background(Brush.verticalGradient(listOf(moment.panel, moment.panel.copy(alpha = 0f)))))
                     Skyline(skyline, moment.panel, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (short) 36.dp else 64.dp))
                     if (!online) Text(if (state.active) "Sem internet. O mapa pode faltar, o pedal continua gravando." else "Sem internet. Dá para gravar mesmo assim.",
                         Modifier.align(Alignment.TopCenter).padding(horizontal = 24.dp, vertical = 12.dp).background(Cor.asfalto, MaterialTheme.shapes.small).padding(horizontal = 14.dp, vertical = 9.dp), color = Color.White, style = MaterialTheme.typography.labelMedium)
@@ -130,10 +130,10 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
                 if (milestone > 0) Text("$milestone km", Modifier.align(Alignment.Center).background(Cor.faixa, MaterialTheme.shapes.extraLarge).padding(horizontal = 28.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Cor.asfalto, style = figure(w * .17f))
             }
 
-            if (state.active) Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.active) Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!numbers) Row(Modifier.fillMaxWidth()) {
                     Figure("Distância", RideMetrics.km(state.meters), "km", w * .125f, Modifier.weight(1f))
-                    Figure("Tempo", RideMetrics.clock(seconds), "", w * .1f, Modifier.weight(1.1f))
+                    Figure("Tempo", stopwatch(seconds), "", if (seconds < 36000) w * .125f else w * .11f, Modifier.weight(1.1f))
                 }
                 if (!short || numbers) Row(Modifier.fillMaxWidth()) {
                     Figure("Média", if (seconds > 0) RideMetrics.kmh(RideMetrics.averageKmh(state.meters, seconds)) else "0,0", "km/h", w * .075f, Modifier.weight(1f))
@@ -170,9 +170,12 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
         dismissButton = { TextButton({ confirm = false }) { Text("Voltar") } })
 }
 
+/** Como num cronômetro: a hora só aparece quando existe. */
+internal fun stopwatch(seconds: Long): String = if (seconds < 3600) String.format(PT_BR, "%02d:%02d", seconds / 60, seconds % 60) else String.format(PT_BR, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+
 /** Número com altura em dp: não muda com o tamanho de letra do aparelho, que aqui já é enorme. */
 @Composable
-internal fun figure(size: Dp): TextStyle = with(LocalDensity.current) { TextStyle(fontFamily = Overpass, fontWeight = FontWeight.Black, fontSize = size.toSp(), lineHeight = (size * .98f).toSp(), letterSpacing = (-.03).em, fontFeatureSettings = TABULAR) }
+internal fun figure(size: Dp): TextStyle = with(LocalDensity.current) { TextStyle(fontFamily = Overpass, fontWeight = FontWeight.Black, fontSize = size.toSp(), lineHeight = (size * .92f).toSp(), letterSpacing = (-.03).em, fontFeatureSettings = TABULAR) }
 
 @Composable
 private fun Figure(label: String, value: String, unit: String, size: Dp, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {

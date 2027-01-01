@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -72,10 +73,12 @@ internal object Magazine {
 
 @Composable
 internal fun Scene(scene: String, modifier: Modifier) {
+    // Recorte no assunto da ilustração, que nem sempre está no centro.
+    val focus = BiasAlignment(when (scene) { "estrada" -> .8f; "corrente" -> .7f; "pneu" -> -.6f; else -> .1f }, 0f)
     val context = LocalContext.current
     // Decorativa: o título já diz do que se trata.
     val image = remember(scene) { try { context.assets.open("revista/${scene}.webp").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }) }?.asImageBitmap() } catch (_: IOException) { null } }
-    if (image != null) Image(image, null, modifier, contentScale = ContentScale.Crop) else Spacer(modifier)
+    if (image != null) Image(image, null, modifier, alignment = focus, contentScale = ContentScale.Crop) else Spacer(modifier)
 }
 @Composable
 private fun Meta(a: Article, color: Color) = Text("${a.dateBr} · ${a.minutes} min de leitura", color = color, style = MaterialTheme.typography.bodyMedium)
@@ -84,10 +87,10 @@ private fun Meta(a: Article, color: Color) = Text("${a.dateBr} · ${a.minutes} m
 @Composable
 internal fun MagazineCover(lead: Article, height: androidx.compose.ui.unit.Dp, scroll: () -> Int, open: (String) -> Unit) =
     Box(Modifier.fillMaxWidth().height(height).clipToBounds().clickable { open(lead.slug) }) {
-        Scene(lead.scene, Modifier.fillMaxSize().graphicsLayer { translationY = scroll() * .4f })
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cor.asfalto.copy(alpha = .55f), .22f to Color.Transparent, .42f to Color.Transparent, .72f to Cor.asfalto.copy(alpha = .86f), 1f to Cor.asfalto)))
+        Scene(lead.scene, Modifier.fillMaxWidth().fillMaxHeight(.74f).graphicsLayer { translationY = scroll() * .4f })
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cor.asfalto.copy(alpha = .55f), .22f to Color.Transparent, .55f to Color.Transparent, .73f to Cor.asfalto, 1f to Cor.asfalto)))
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Revista · ${lead.theme}", color = Cor.faixa, style = MaterialTheme.typography.labelLarge)
+            Text("Revista, ${lead.theme.lowercase(java.util.Locale.ROOT)}", color = Cor.faixa, style = MaterialTheme.typography.labelLarge)
             Text(lead.title, Modifier.semantics { heading() }, color = Color.White, style = MaterialTheme.typography.displaySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
             Text(lead.summary, color = Cor.tinta, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
@@ -97,7 +100,7 @@ internal fun MagazineShelf(articles: List<Article>, open: (String) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         articles.forEach { a ->
             Box(Modifier.size(210.dp, 270.dp).clip(MaterialTheme.shapes.large).clickable { open(a.slug) }) {
-                Scene(a.scene, Modifier.fillMaxSize())
+                Scene(a.scene, Modifier.fillMaxSize().padding(bottom = 1.dp))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.3f to Color.Transparent, .68f to Cor.asfalto.copy(alpha = .88f), 1f to Cor.asfalto)))
                 Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(a.theme, color = Cor.faixa, style = MaterialTheme.typography.labelMedium)

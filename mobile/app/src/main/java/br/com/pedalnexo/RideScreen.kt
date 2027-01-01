@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -72,7 +73,7 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
     val heights = data?.heights.orEmpty()
     val gain = remember(points) { points?.let { RideMetrics.elevationGain(it) } }
 
-    Column(Modifier.fillMaxSize().background(Cor.asfalto).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Cor.asfalto).statusBarsPadding().pointerInput(Unit) {}) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(close) { if (celebrate) Icon(Icons.Filled.Close, "Fechar") else Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
             Text(if (celebrate) "Pedal salvo" else day(ride.startedAt), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
