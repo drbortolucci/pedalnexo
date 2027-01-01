@@ -148,7 +148,7 @@ achar() { for _ in 1 2 3 4 5 6 7 8; do dump; if grep -q "text=\"$1\"" "$out/curr
 achar 'Criar desafio'; capture home-desafios
 tap_label 'Criar desafio'; capture desafio-criar
 tap_label Criar; capture desafio
-tap_label 'Convidar amigos'; sleep 5; foto desafio-convite; voltar_do_sistema
+tap_label 'Convidar amigos'; tap_label 'Seu nome'; adb shell input text Diego; fechar_teclado; capture desafio-nome; tap_label Enviar; sleep 5; foto desafio-convite; voltar_do_sistema
 arq="$(adb exec-out run-as "$pkg" ls files/desafios | tr -d '\r' | head -1)"
 convite="$(adb exec-out run-as "$pkg" cat "files/desafios/$arq" | python3 -c "import json,sys; print(json.load(sys.stdin)['convite'])")"
 ver_convite() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $pkg" >/dev/null; sleep 2; }

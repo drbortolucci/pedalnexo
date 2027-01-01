@@ -40,7 +40,7 @@ private fun art(d: Dare, done: Double?): PosterData = PosterData(System.currentT
     notice = PosterNotice(d.name, if (done == null) (if (d.by.isEmpty()) "Topa o desafio?" else "${d.by} desafia você") else if (d.me.isEmpty()) "Meu placar" else "Placar de ${d.me}",
         if (done == null) d.target.toString() else d.number(done), if (done == null) d.aim.unit else "de ${d.goal()}", d.dates()))
 private suspend fun send(context: Context, d: Dare, done: Double?): Boolean {
-    val text = if (done == null) "Topa o desafio ${d.name}? São ${d.goal()}, de ${d.dates()}.\n\n${d.link()}\n\nSe o endereço não abrir o aplicativo, copie esta mensagem e toque em Tenho um convite, no PedalNexo."
+    val text = if (done == null) "${if (d.name == d.goal()) "Topa um desafio?" else "Topa o desafio ${d.name}?"} ${d.goal()}, de ${d.dates()}.\n\n${d.link()}\n\nSe o endereço não abrir o aplicativo, copie esta mensagem e toque em Tenho um convite, no PedalNexo."
         else "${d.name}: já fiz ${d.amount(done)} de ${d.goal()}.\n\n${d.link(Score(d.me.ifEmpty { "Amigo" }, done, System.currentTimeMillis()))}"
     return Export.share(context, "pedalnexo-desafio.png", "image/png", "Enviar", text) { file ->
         file.outputStream().use { if (!Poster.bitmap(context, art(d, done), 1080).compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("imagem") }
@@ -132,9 +132,12 @@ internal fun DarePage(d: Dare, rides: List<RideSummary>, actions: DareActions, l
     val done = d.done(rides, now)
     var removing by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    // Sem nome, os placares de dois amigos se confundiriam.
+    var asking by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    fun share(signed: Dare, score: Boolean) { scope.launch { failed = !send(context, signed, if (score) done else null) } }
     Frame(d.name, leave, {
-        Pill("Convidar amigos", Modifier.fillMaxWidth()) { scope.launch { failed = !send(context, d, null) } }
-        TextButton({ scope.launch { failed = !send(context, d, done) } }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Enviar meu placar", style = MaterialTheme.typography.titleMedium) }
+        Pill("Convidar amigos", Modifier.fillMaxWidth()) { if (d.me.isEmpty()) asking = false else share(d, false) }
+        TextButton({ if (d.me.isEmpty()) asking = true else share(d, true) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Enviar meu placar", style = MaterialTheme.typography.titleMedium) }
     }) {
         Column(Modifier.semantics(mergeDescendants = true) { }) {
             Row { Text(d.number(done), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = TABULAR)); Text(" de ${d.goal()}", Modifier.alignByBaseline(), color = Cor.giz, style = MaterialTheme.typography.titleLarge) }
@@ -153,6 +156,15 @@ internal fun DarePage(d: Dare, rides: List<RideSummary>, actions: DareActions, l
         Text(if (d.scores.isEmpty()) "Peça para cada amigo tocar em Enviar meu placar. Ao abrir o que eles mandarem, o placar aparece aqui." else "O placar de cada amigo é o último que ele enviou.", color = Cor.giz, style = MaterialTheme.typography.bodyMedium)
         if (failed) Text("Não foi possível criar o convite. Verifique o espaço do aparelho.", color = Cor.alerta)
         TextButton({ removing = true }, Modifier.heightIn(min = 48.dp)) { Text("Sair do desafio", color = Cor.alerta) }
+    }
+    asking?.let { score ->
+        var name by rememberSaveable { mutableStateOf("") }
+        AlertDialog({ asking = null }, title = { Text("Como os amigos chamam você?") }, text = { OutlinedTextField(name, { name = it.take(24) }, label = { Text("Seu nome") }, singleLine = true) },
+            confirmButton = { TextButton({
+                val named = d.copy(me = Dare.clean(name, 24))
+                asking = null
+                if (actions.save(named)) share(named, score) else failed = true
+            }, enabled = Dare.clean(name, 24).isNotEmpty()) { Text("Enviar") } }, dismissButton = { TextButton({ asking = null }) { Text("Voltar") } })
     }
     if (removing) AlertDialog({ removing = false }, title = { Text("Sair do desafio?") }, text = { Text("Ele some deste aparelho. Seus pedais continuam, e os amigos não são avisados.") },
         confirmButton = { TextButton({ removing = false; leave(); actions.remove(d.id) }) { Text("Sair") } }, dismissButton = { TextButton({ removing = false }) { Text("Ficar") } })
