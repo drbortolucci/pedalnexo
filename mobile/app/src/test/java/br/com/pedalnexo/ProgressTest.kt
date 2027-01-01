@@ -33,7 +33,7 @@ class ProgressTest {
     }
     @Test fun posterFacts() {
         val a = ride("a", "2026-12-01", 10.0); val b = ride("b", "2026-12-02", 20.0)
-        assertEquals(2, posterNumber(b, listOf(b, a))); assertEquals("1h 05min", shortTime(3900)); assertEquals("59s", shortTime(59))
+        assertEquals(2, posterNumber(b, listOf(b, a))); assertEquals("1h 05min", shortTime(3900)); assertEquals("59s", shortTime(59)); assertEquals("0,6", oneDecimal(655.0)); assertEquals("1.234,5", oneDecimal(1234560.0))
         assertEquals(Moment.NIGHT, Moment.at(23.9)); assertEquals(Moment.SMALL_HOURS, Moment.at(0.0)); assertEquals(Moment.SUNSET, Moment.at(18.0))
         assertTrue(PosterData.skyline(listOf(1.0)).isEmpty())
         val s = PosterData.skyline(List(100) { it.toDouble() }); assertEquals(60, s.size); assertEquals(0f, s.first(), .001f); assertEquals(1f, s.last(), .001f)

@@ -108,7 +108,7 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
             if (state.active) {
                 val size = minOf(w * .5f, h * .22f)
                 val speed = if (!state.paused && fresh) (fix!!.speed * 3.6).roundToInt().toString() else "0"
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(size * .8f).wrapContentHeight(unbounded = true).clearAndSetSemantics { contentDescription = "Velocidade $speed quilômetros por hora" }, horizontalArrangement = Arrangement.Center) {
+                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = if (short) 6.dp else 14.dp).height(size * .8f).wrapContentHeight(unbounded = true).clearAndSetSemantics { contentDescription = "Velocidade $speed quilômetros por hora" }, horizontalArrangement = Arrangement.Center) {
                     Text(speed, Modifier.alignByBaseline(), color = if (state.paused) Color.White.copy(alpha = .45f) else Color.White, style = figure(size), maxLines = 1)
                     Text(" km/h", Modifier.alignByBaseline(), color = Cor.faixa, style = figure(size * .15f))
                 }

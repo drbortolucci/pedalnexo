@@ -85,7 +85,8 @@ internal class PosterData(val startedAt: Long, val seed: Long, val number: Int, 
         }
     }
 }
-internal fun oneDecimal(meters: Double): String = String.format(PT_BR, "%,.1f", meters / 1000)
+/** Arredonda para baixo, como os desafios: o mesmo pedal não pode valer 0,7 num lugar e 0,6 no outro. */
+internal fun oneDecimal(meters: Double): String = String.format(PT_BR, "%,.1f", Math.floor(meters / 100) / 10)
 internal fun shortTime(seconds: Long): String = when {
     seconds < 60 -> "${seconds}s"
     seconds < 3600 -> "${seconds / 60}min"
