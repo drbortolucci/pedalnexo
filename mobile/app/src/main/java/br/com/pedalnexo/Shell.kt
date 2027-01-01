@@ -47,7 +47,7 @@ internal enum class PedalTab(val label: String, val icon: Int) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageActions, account: Account, firstTime: Boolean, welcomed: () -> Unit,
+internal fun PedalShell(ride: RideState, actions: RideActions, dares: DareState, garage: GarageActions, account: Account, firstTime: Boolean, welcomed: () -> Unit,
     openPortal: (String) -> Boolean, openUrl: (String) -> Boolean) {
     var tab by rememberSaveable { mutableStateOf(PedalTab.HOME.name) }
     var portalError by rememberSaveable { mutableStateOf(false) }
@@ -61,6 +61,12 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
     var course by rememberSaveable { mutableStateOf<String?>(null) }
     var evolution by rememberSaveable { mutableStateOf(false) }
+    var dare by rememberSaveable { mutableStateOf<String?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    val invited = remember(dares.invite) { dares.invite?.let(Dare::parse) }
+    val known = invited?.let { (d, _) -> dares.list.firstOrNull { it.id == d.id } }
+    // Placar de um desafio que já está aqui entra direto na lista; convite novo pergunta antes.
+    LaunchedEffect(dares.invite) { if (invited != null && known != null) { invited.second?.let { dares.actions.save(known.with(it)) }; dares.setInvite(null); shown = null; course = null; evolution = false; dare = known.id } }
     var celebrate by rememberSaveable { mutableStateOf(false) }
     var wasActive by rememberSaveable { mutableStateOf(ride.active) }
     LaunchedEffect(ride.active) {
@@ -76,7 +82,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     val holder = rememberSaveableStateHolder()
 
     Box(Modifier.fillMaxSize().background(Cor.asfalto)) {
-        AnimatedContent(when { welcome -> "boas-vindas"; cockpit -> "pedal"; shown != null -> "cartaz:$shown"; course != null -> "percurso:$course"; evolution -> "evolucao"; else -> "casa" }, Modifier.fillMaxSize(),
+        AnimatedContent(when { welcome -> "boas-vindas"; cockpit -> "pedal"; invited != null && known == null -> "convite"; shown != null -> "cartaz:$shown"; creating -> "criar-desafio"; dare != null -> "desafio:$dare"; course != null -> "percurso:$course"; evolution -> "evolucao"; else -> "casa" }, Modifier.fillMaxSize(),
             transitionSpec = { (fadeIn() + slideInVertically { it / 8 }) togetherWith fadeOut() }, label = "tela") { screen ->
             when {
                 screen == "boas-vindas" -> Welcome { welcome = false; welcomed() }
@@ -88,6 +94,9 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                 screen.startsWith("percurso:") -> ride.courses.firstOrNull { it.id == screen.removePrefix("percurso:") }.let { c ->
                     if (c != null) CoursePage(c, actions, { course = null; cockpit = true }) { course = null } else LaunchedEffect(Unit) { course = null }
                 }
+                screen == "convite" -> invited?.let { (d, score) -> InvitePage(d, dares.me, { dares.actions.save(if (score == null) it else it.with(score)).also { ok -> if (ok) { dares.setInvite(null); shown = null; dare = d.id } } }) { dares.setInvite(null) } }
+                screen == "criar-desafio" -> CreateDare(dares.me, { dares.actions.save(it).also { ok -> if (ok) { creating = false; dare = it.id } } }) { creating = false }
+                screen.startsWith("desafio:") -> dares.list.firstOrNull { it.id == screen.removePrefix("desafio:") }.let { d -> if (d != null) DarePage(d, ride.rides, dares.actions) { dare = null } else LaunchedEffect(Unit) { dare = null } }
                 screen == "evolucao" -> EvolutionPage(ride.rides, ride.goal, actions.setGoal) { evolution = false }
                 else -> holder.SaveableStateProvider("casa") {
                     BackHandler(tab != PedalTab.HOME.name) { tab = PedalTab.HOME.name }
@@ -100,7 +109,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                                 accountOpen -> AccountPage(account, ride.active, { accountOpen = false }) { open("/entrar") }
                                 kind != null -> DirectoryPage(kind, account.publicHttp, { place = null }, { openPortal(it) }) { openUrl(it) }
                                 reading != null -> ArticlePage(reading, articles, { article = null }) { article = it }
-                                tab == PedalTab.HOME.name -> Home(ride, actions, account, articles, scrolls.getValue(PedalTab.HOME), { accountOpen = true }, { article = it }, showRide, { cockpit = true }, { evolution = true }, { tab = it.name })
+                                tab == PedalTab.HOME.name -> Home(ride, actions, account, articles, scrolls.getValue(PedalTab.HOME), { accountOpen = true }, { article = it }, showRide, { cockpit = true }, { evolution = true }, { DareShelf(dares.list, ride.rides, { dare = it }, { creating = true }, dares.setInvite) }, { tab = it.name })
                                 tab == PedalTab.EXPLORE.name -> Explore(scrolls.getValue(PedalTab.EXPLORE), open)
                                 tab == PedalTab.POSTERS.name -> Collection(ride.rides, ride.courses, actions.track, { course = it }, showRide)
                                 else -> GarageTab(ride.bikes, ride.rides, garage) { TextButton({ accountOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (account.email == null) "Entrar para guardar na sua conta" else "Conta e sincronização") } }
@@ -164,7 +173,7 @@ private fun Welcome(start: () -> Unit) {
 private fun Title(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(horizontal = 20.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
 
 @Composable
-private fun Home(ride: RideState, actions: RideActions, account: Account, articles: List<Article>, scroll: ScrollState, openAccount: () -> Unit, read: (String) -> Unit, showRide: (String) -> Unit, pedal: () -> Unit, evolve: () -> Unit, go: (PedalTab) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun Home(ride: RideState, actions: RideActions, account: Account, articles: List<Article>, scroll: ScrollState, openAccount: () -> Unit, read: (String) -> Unit, showRide: (String) -> Unit, pedal: () -> Unit, evolve: () -> Unit, friends: @Composable () -> Unit, go: (PedalTab) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val cover = (maxHeight * .46f).coerceAtLeast(240.dp)
     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         articles.firstOrNull()?.let { MagazineCover(it, cover, { scroll.value }, read) } ?: Spacer(Modifier.statusBarsPadding().height(56.dp))
@@ -178,6 +187,9 @@ private fun Home(ride: RideState, actions: RideActions, account: Account, articl
         Spacer(Modifier.height(6.dp))
         Title("Desafios de ${Challenges.month(System.currentTimeMillis())}")
         Box(Modifier.padding(horizontal = 20.dp)) { ChallengeRings(ride.rides) }
+        Spacer(Modifier.height(6.dp))
+        Title("Desafie seus amigos")
+        friends()
         Spacer(Modifier.height(6.dp))
         Title("Garagem")
         val next = mostUrgent(ride.bikes, ride.rides)

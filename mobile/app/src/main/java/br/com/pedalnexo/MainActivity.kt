@@ -48,12 +48,20 @@ class MainActivity : ComponentActivity() {
         Hunt(courses, ride.id).feed(points).settle(ride.startedAt).forEach(::saveCourse)
     }
     private fun reload() {
-        bikes = garage.load(); rides = store.finished(); courses = account.space.courses.load()
+        bikes = garage.load(); rides = store.finished(); courses = account.space.courses.load(); dares = account.space.dares.load()
         // O serviço grava na pasta de quem está na conta.
         val root = account.space.root.path
         val bike = prefs.getString("bikeId", null).takeIf { id -> bikes.any { it.id == id } } ?: bikes.firstOrNull()?.id.takeIf { bikes.size == 1 }
         if (root != prefs.getString("root", null) || bike != prefs.getString("bikeId", null)) prefs.edit().putString("root", root).putString("bikeId", bike).apply()
     }
+    private var dares by mutableStateOf(emptyList<Dare>())
+    private var invite by mutableStateOf<String?>(null)
+    private fun saveDare(d: Dare): Boolean {
+        if (d.me.isNotEmpty()) prefs.edit().putString("apelido", d.me).apply()
+        return account.space.dares.save(d).also { dares = account.space.dares.load() }
+    }
+    private fun receive(intent: Intent?) { if (intent?.action == Intent.ACTION_VIEW) intent.dataString?.let { if (Dare.parse(it) != null) invite = it } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); receive(intent) }
     private var voice by mutableStateOf(true)
     private var goal by mutableIntStateOf(0)
     private var status by mutableStateOf("Pronto para pedalar")
@@ -90,6 +98,7 @@ class MainActivity : ComponentActivity() {
         reload()
         prefs.registerOnSharedPreferenceChangeListener(listener)
         refresh()
+        if (savedInstanceState == null) receive(intent)
         setContent {
             PedalTheme {
                 PedalShell(RideState(active, paused, meters, status, precise, permissionDenied, rides, bikes, bikeId, courses, lapFrom, if (active) prefs.getString("rideId", null) else null, voice, goal) { prefs.activeSeconds(System.currentTimeMillis()) },
@@ -101,6 +110,7 @@ class MainActivity : ComponentActivity() {
                         ::openLap, ::closeLap, ::saveCourse, { account.space.courses.remove(it); courses = account.space.courses.load() }, { id ->
                         store.erase(id, account.space.userId != null, System.currentTimeMillis()).also { rides = store.finished(); account.sync(true) }
                     }, { prefs.edit().putBoolean("voz", it).apply() }) { prefs.edit().putInt("meta", it).apply() },
+                    DareState(dares, invite, prefs.getString("apelido", "") ?: "", DareActions(::saveDare) { account.space.dares.remove(it); dares = account.space.dares.load() }) { invite = it },
                     GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account,
                     !prefs.getBoolean("boasVindas", false), { prefs.edit().putBoolean("boasVindas", true).apply() }, ::openPortal) { open(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
             }
