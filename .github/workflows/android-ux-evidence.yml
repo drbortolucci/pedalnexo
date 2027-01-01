@@ -53,6 +53,13 @@ jobs:
       contents: write
     concurrency: evidencias-android
     steps:
+      - uses: actions/checkout@v4
+      # A mesma cartografia no navegador: o emulador não desenha os nomes das ruas.
+      - name: Render map style
+        continue-on-error: true
+        run: |
+          mkdir -p bruto && pip install --quiet playwright && python -m playwright install --with-deps chromium
+          python mobile/qa/mapa.py bruto
       - uses: actions/download-artifact@v4
         with:
           name: ux-evidence-${{ github.sha }}

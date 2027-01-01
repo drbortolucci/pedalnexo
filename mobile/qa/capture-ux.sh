@@ -7,7 +7,7 @@ mkdir -p "$out"
 apk=mobile/app/build/outputs/apk/debug/app-debug.apk
 git rev-parse HEAD > "$out/commit.txt"
 sha256sum "$apk" > "$out/apk.sha256"
-trap 'adb logcat -d | grep -E "PNDBG|FATAL|AndroidRuntime: [^>UCLS]|MapLibre|Mbgl.*(rror|ERROR)" | tail -90 >&2 || true; adb logcat -d -t 3000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
+trap 'adb logcat -d | grep -E "FATAL|AndroidRuntime: [^>UCLS]|MapLibre|Mbgl.*(rror|ERROR)" | tail -40 >&2 || true; adb logcat -d -t 3000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
 # O launcher do emulador trava no primeiro boot e o aviso dele cobria o app.
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_first_crash_dialog 0

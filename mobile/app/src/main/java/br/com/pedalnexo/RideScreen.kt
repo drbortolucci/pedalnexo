@@ -57,8 +57,8 @@ internal fun Collection(rides: List<RideSummary>, track: (String) -> List<TrackP
 
 /** Um pedal: o cartaz, os números, o mapa e a altimetria. Com [celebrate], o cartaz se desenha diante da pessoa. */
 @Composable
-internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions, celebrate: Boolean, close: () -> Unit) {
-    BackHandler(onBack = close)
+internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions, celebrate: Boolean, leave: () -> Unit) {
+    BackHandler(onBack = leave)
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -75,7 +75,7 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
 
     Column(Modifier.fillMaxSize().background(Cor.asfalto).statusBarsPadding().pointerInput(Unit) {}) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close) { if (celebrate) Icon(Icons.Filled.Close, "Fechar") else Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            IconButton(leave) { if (celebrate) Icon(Icons.Filled.Close, "Fechar") else Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
             Text(if (celebrate) "Pedal salvo" else day(ride.startedAt), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -93,9 +93,7 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
                 Stat("Subida", gain?.let { String.format(PT_BR, "%.0f", it) } ?: "–", "m", Modifier.weight(.8f))
             }
             if (heights.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = "Perfil de altitude do pedal" }) {
-                    drawPath(Path().apply { moveTo(0f, size.height); heights.forEachIndexed { i, v -> lineTo(size.width * i / (heights.size - 1), size.height * (.9f - .85f * v)) }; lineTo(size.width, size.height); close() }, Cor.pisoAlto)
-                }
+                AltitudeProfile(heights)
                 val altitudes = points.orEmpty().mapNotNull { it.altitude }
                 Text("De ${altitudes.min().toInt()} a ${altitudes.max().toInt()} m de altitude, estimativa do GPS.", style = MaterialTheme.typography.bodyMedium, color = Cor.giz)
             }
@@ -115,6 +113,10 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
     }
 }
 
+@Composable
+private fun AltitudeProfile(heights: List<Float>) = Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = "Perfil de altitude do pedal" }) {
+    drawPath(Path().apply { moveTo(0f, size.height); heights.forEachIndexed { i, v -> lineTo(size.width * i / (heights.size - 1), size.height * (.9f - .85f * v)) }; lineTo(size.width, size.height); close() }, Cor.pisoAlto)
+}
 @Composable
 internal fun Stat(label: String, value: String, unit: String, modifier: Modifier = Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {
     Row { Text(value, Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = TABULAR), color = Color.White, maxLines = 1); Text(" $unit", Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium, color = Cor.giz, maxLines = 1) }
