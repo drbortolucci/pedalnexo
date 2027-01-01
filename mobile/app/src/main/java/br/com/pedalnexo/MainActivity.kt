@@ -94,7 +94,9 @@ class MainActivity : ComponentActivity() {
                         { open(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
                         { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }, { store.track(it) },
                         { prefs.edit().putString("bikeId", it).apply() }, { id, bike -> if (store.setBike(id, bike, System.currentTimeMillis())) { rides = store.finished(); account.sync(true) } },
-                        ::openLap, ::closeLap, ::saveCourse) { account.space.courses.remove(it); courses = account.space.courses.load() },
+                        ::openLap, ::closeLap, ::saveCourse, { account.space.courses.remove(it); courses = account.space.courses.load() }) { id ->
+                        store.erase(id, account.space.userId != null, System.currentTimeMillis()).also { rides = store.finished(); account.sync(true) }
+                    },
                     GarageActions(::saveBike, ::removeBike, { garage.photo(it) }, ::setPhoto), account,
                     !prefs.getBoolean("boasVindas", false), { prefs.edit().putBoolean("boasVindas", true).apply() }, ::openPortal) { open(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
             }

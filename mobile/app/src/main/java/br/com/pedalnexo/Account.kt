@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
+import kotlinx.coroutines.launch
 
 /** Conta e sincronização. O trabalho vai para uma fila de uma thread só; o estado muda na principal. A senha não é guardada. */
 internal class Account(private val prefs: SharedPreferences, private val filesDir: File, private val changed: () -> Unit) {
@@ -65,6 +66,20 @@ internal class Account(private val prefs: SharedPreferences, private val filesDi
         if (busy) return
         store(null); space = Space(filesDir, null); done("Você saiu. Os dados da conta voltam quando você entrar de novo.", false); changed()
         queue.execute { auth.signOut(old) }
+    }
+    /** Exclui no servidor e, só depois da confirmação dele, apaga a cópia deste aparelho. */
+    fun delete(password: String) {
+        val old = session ?: return
+        if (busy) return
+        busy = true; message = ""; failed = false
+        queue.execute {
+            val problem = auth.deleteAccount(old, password, System.currentTimeMillis())
+            if (problem == null) Space(filesDir, old.userId).root.deleteRecursively()
+            main.post {
+                if (problem != null) { done(problem, true); return@post }
+                store(null); space = Space(filesDir, null); done("Conta excluída. Seus dados foram apagados.", false); changed()
+            }
+        }
     }
     /** [force] ignora o intervalo mínimo de 5 minutos entre sincronizações automáticas. */
     fun sync(force: Boolean = false) {
@@ -130,6 +145,24 @@ internal fun AccountPage(account: Account, riding: Boolean, back: () -> Unit, op
         Text("Bikes, manutenção e pedaladas vão para a sua conta. As fotos também, e só você vê.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (riding) Text("Finalize o pedal antes de sair.")
         TextButton({ account.signOut() }, enabled = !account.busy && !riding) { Text("Sair da conta") }
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exportFailed by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    Text("Seus dados", Modifier.padding(top = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    TextButton({ val root = account.space.root; scope.launch { exportFailed = !Export.share(context, "pedalnexo-meus-dados.zip", "application/zip", "Baixar meus dados") { f -> f.outputStream().use { Export.zip(root, it) } } } }) { Text("Baixar meus dados") }
+    if (exportFailed) Text("Não foi possível criar o arquivo. Verifique o espaço do aparelho.", color = MaterialTheme.colorScheme.error)
+    if (email != null) TextButton({ deleting = true }, enabled = !account.busy && !riding) { Text("Excluir minha conta", color = MaterialTheme.colorScheme.error) }
+    if (deleting && email != null) {
+        var password by remember { mutableStateOf("") }
+        AlertDialog({ deleting = false }, title = { Text("Excluir sua conta?") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Apaga para sempre a conta, as pedaladas, as bikes, as fotos e o que você publicou no site. Também apaga deste aparelho. Não dá para desfazer.")
+                OutlinedTextField(password, { password = it }, label = { Text("Sua senha") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done))
+            } },
+            confirmButton = { TextButton({ deleting = false; account.delete(password) }, enabled = password.isNotEmpty()) { Text("Excluir para sempre", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton({ deleting = false }) { Text("Manter conta") } })
     }
     if (account.message.isNotEmpty()) Text(account.message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (account.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
 }

@@ -73,6 +73,7 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
     val seal = sealOf(ride.id, state.courses)
     val data = remember(points, number, seal) { points?.let { PosterData.of(ride, number, it, seal) } }
     var naming by remember { mutableStateOf(false) }
+    var erasing by remember { mutableStateOf(false) }
     var short by remember { mutableStateOf(false) }
     val drawing = remember(ride.id) { Animatable(if (celebrate) 0f else 1f) }
     LaunchedEffect(ride.id, data != null) { if (data != null && drawing.value < 1f) { drawing.animateTo(1f, tween(2600, 250, FastOutSlowInEasing)); haptic.performHapticFeedback(HapticFeedbackType.LongPress) } }
@@ -101,7 +102,7 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
                     LinearProgressIndicator({ (c.done / c.goal).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(10.dp), color = Cor.faixa, trackColor = Cor.pisoAlto, drawStopIndicator = {})
                 }
             }
-            if (failed) Text("Não foi possível criar a imagem. Verifique o espaço do aparelho.", color = MaterialTheme.colorScheme.error)
+            if (failed) Text("Não foi possível concluir. Verifique o espaço do aparelho.", color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth()) {
                 Stat("Média", RideMetrics.kmh(ride.averageKmh), "km/h", Modifier.weight(1f))
                 Stat("Máxima", if (ride.topMs > 0) RideMetrics.kmh(ride.topMs * 3.6) else "–", "km/h", Modifier.weight(1f))
@@ -126,8 +127,14 @@ internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions,
             }
             if (short) Text("Este pedal é curto demais para virar percurso. São pelo menos 300 m.", color = Cor.alerta)
             if (state.bikes.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("Quilometragem para", Modifier.weight(1f), color = Cor.giz); BikeChoice(state.bikes, ride.bikeId) { actions.linkBike(ride.id, it) } }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ scope.launch { failed = !Export.share(context, "pedalnexo-$number.gpx", "application/gpx+xml", "Exportar GPX") { it.writeText(Export.gpx("${Moment.at(Moment.hourOf(ride.startedAt)).title}, ${day(ride.startedAt)}", ride.startedAt, points.orEmpty())) } } }, enabled = points.orEmpty().size > 1) { Text("Exportar GPX") }
+                TextButton({ erasing = true }) { Text("Apagar pedal", color = Cor.alerta) }
+            }
             Spacer(Modifier.height(4.dp))
         }
+        if (erasing) AlertDialog({ erasing = false }, title = { Text("Apagar este pedal?") }, text = { Text("O cartaz e o percurso somem daqui e da sua conta, e os quilômetros saem da bike. Não dá para desfazer.") },
+            confirmButton = { TextButton({ erasing = false; if (actions.eraseRide(ride.id)) leave() else failed = true }) { Text("Apagar", color = Cor.alerta) } }, dismissButton = { TextButton({ erasing = false }) { Text("Manter") } })
         if (naming) NameDialog("Repetir este percurso", "Percurso ${state.courses.size + 1}", { naming = false }) { name -> short = Course.ofRide(name, ride, points.orEmpty())?.let(actions.saveCourse) != true }
         // Sempre à mão, sem rolar.
         Button({ data?.let { scope.launch { failed = !Poster.share(context, it) } } }, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 60.dp), enabled = data != null) {

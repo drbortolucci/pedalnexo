@@ -45,7 +45,7 @@ internal data class RideState(val active: Boolean, val paused: Boolean, val mete
 internal class RideActions(val start: () -> Unit, val pause: () -> Unit, val resume: () -> Unit, val finish: () -> Unit,
     val appSettings: () -> Unit, val gpsSettings: () -> Unit, val credits: () -> Unit, val track: (String) -> List<TrackPoint>,
     val chooseBike: (String?) -> Unit, val linkBike: (String, String?) -> Unit,
-    val openLap: (Long?) -> Unit, val closeLap: (List<TrackPoint>) -> Course?, val saveCourse: (Course) -> Boolean, val removeCourse: (String) -> Unit)
+    val openLap: (Long?) -> Unit, val closeLap: (List<TrackPoint>) -> Course?, val saveCourse: (Course) -> Boolean, val removeCourse: (String) -> Unit, val eraseRide: (String) -> Boolean)
 
 /**
  * O pedal em tela cheia. Tudo cabe sem rolar: o mapa ocupa o que sobra, e os números têm tamanho

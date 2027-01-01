@@ -88,6 +88,7 @@ internal class RideStore(private val dir: File) {
     fun finished(): List<RideSummary> = (dir.listFiles { f -> f.name.endsWith(".json") } ?: emptyArray()).mapNotNull { file ->
         try {
             val head = file.readText().substringBefore("\"trajeto\"")
+            if ("\"excluida\":true" in head) return@mapNotNull null
             fun field(name: String) = Regex("\"$name\":\"?([^\",}]+)").find(head)?.groupValues?.get(1)
             RideSummary(field("id")!!, Instant.parse(field("inicio")!!).toEpochMilli(),
                 field("duracao_s")!!.toLong(), field("distancia_m")!!.toDouble(), field("bicicleta_id")?.takeIf(::valid),
@@ -103,6 +104,17 @@ internal class RideStore(private val dir: File) {
             org.json.JSONObject(json)
             Payload(file.name.removeSuffix(".json"), version, instant(version), json)
         } catch (_: IOException) { null } catch (_: org.json.JSONException) { null } catch (_: java.time.DateTimeException) { null }
+    }
+    /** Apaga o pedal. Com conta fica uma marca sem percurso nem distância, que apaga também lá e some depois de enviada. */
+    fun erase(id: String, account: Boolean, now: Long): Boolean {
+        if (!valid(id)) return false
+        if (!account) { delete(id); return !File(dir, "$id.json").exists() }
+        return try {
+            val head = File(dir, "$id.json").readText().substringBefore("\"trajeto\"")
+            fun field(name: String) = Regex("\"$name\":\"?([^\",}]+)").find(head)!!.groupValues[1]
+            write(id, "{\"versao\":1,\"id\":\"$id\",\"origem\":\"${field("origem")}\",\"bicicleta_id\":null,\"inicio\":\"${field("inicio")}\",\"fim\":\"${field("fim")}\"," +
+                "\"duracao_s\":${field("duracao_s")},\"distancia_m\":0,\"excluida\":true,\"atualizado_em\":\"${Instant.ofEpochMilli(now)}\",\"trajeto\":null}") && (File(dir, "$id.csv").delete() || !File(dir, "$id.csv").exists())
+        } catch (_: IOException) { false } catch (_: NullPointerException) { false }
     }
     fun delete(id: String) { if (valid(id)) listOf("json", "csv").forEach { File(dir, "$id.$it").delete() } }
 

@@ -82,6 +82,19 @@ internal class Auth(private val http: Http) {
         if (r.code in 400..403) return null
         throw IOException("auth ${r.code}")
     }
+    /** Nulo quando deu certo. Entra de novo com a senha: o servidor só apaga com senha digitada há pouco. */
+    fun deleteAccount(s: Session, password: String, now: Long): String? {
+        val fresh = when (val r = signIn(s.email, password, now)) { is SignIn.Ok -> r.session; is SignIn.Fail -> return if (r.message.startsWith("E-mail ou senha")) "A senha não confere." else r.message }
+        if (fresh.userId != s.userId) return "Essa senha é de outra conta."
+        return try {
+            val r = http.send("POST", "/rest/v1/rpc/excluir_minha_conta", "{}", fresh.access, null)
+            when {
+                r.ok -> null
+                r.body.contains("conta administradora") -> "Esta conta administra o painel. Passe a administração antes de excluir."
+                else -> "Não foi possível excluir agora. Nada foi apagado. Tente de novo ou peça pela página de privacidade do site."
+            }
+        } catch (_: IOException) { "Sem conexão. Nada foi apagado. Tente de novo com internet." }
+    }
     fun signOut(s: Session) { try { http.send("POST", "/auth/v1/logout?scope=local", "{}", s.access, null) } catch (_: IOException) { } }
 }
 
