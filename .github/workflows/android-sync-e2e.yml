@@ -1,7 +1,7 @@
 name: Android sync e2e
 on:
   push:
-    branches: ['claude/integracao-p0', 'claude/android-mapa']
+    branches: ['claude/integracao-p0', 'claude/android-mapa', 'claude/premium']
     paths: ['mobile/**', 'supabase/migrations/**', 'tests/e2e/**', '.github/workflows/android-sync-e2e.yml']
   workflow_dispatch:
 permissions:

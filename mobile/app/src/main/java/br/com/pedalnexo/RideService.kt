@@ -78,7 +78,7 @@ class RideService : Service(), LocationListener {
         val paused = active && prefs.getLong("pausedAt", 0) > 0
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try {
-            startForeground(41, Notification.Builder(this, "ride").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            startForeground(41, Notification.Builder(this, "ride").setSmallIcon(R.drawable.ic_pedal)
                 .setContentTitle("PedalNexo").setContentText(if (paused) "Pedal pausado" else "Registrando pedal")
                 .setContentIntent(open).setOngoing(true).build())
             RideLive.serviceRunning = true

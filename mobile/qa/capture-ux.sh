@@ -7,7 +7,7 @@ mkdir -p "$out"
 apk=mobile/app/build/outputs/apk/debug/app-debug.apk
 git rev-parse HEAD > "$out/commit.txt"
 sha256sum "$apk" > "$out/apk.sha256"
-trap 'adb logcat -d -t 3000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
+trap 'adb logcat -d | grep -E "FATAL|AndroidRuntime: [^>UCLS]|MapLibre|Mbgl.*(rror|ERROR)" | tail -40 >&2 || true; adb logcat -d -t 3000 > "$out/logcat.txt" 2>/dev/null || true; rm -f "$out/current.xml"' EXIT
 # O launcher do emulador trava no primeiro boot e o aviso dele cobria o app.
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_first_crash_dialog 0
@@ -16,12 +16,18 @@ adb shell pm clear "$pkg"
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant "$pkg" "android.permission.$p"; done
 source "$(dirname "$0")/comum.sh"
 abrir
+capture boas-vindas
+tap_label Começar
 capture home
 tap_label 'Seu primeiro pedal de 50 km'
 capture materia
 tap_label 'Voltar para a revista'
+for i in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; echo "rolagem $i"; done
+capture home-meio
 for _ in 1 2 3; do adb shell input swipe 540 1700 540 600 300; sleep 1; done
-capture home-desafios
+capture home-fim
+tap_label Cartazes
+capture cartazes-vazio
 tap_label Explorar
 capture explore
 tap_label Grupos
@@ -47,33 +53,23 @@ tap_label 'Salvar bicicleta'
 capture garagem-bike
 # Sem permissão: a tela explica e o mapa abre mesmo assim.
 adb shell pm revoke "$pkg" android.permission.ACCESS_FINE_LOCATION; adb shell pm revoke "$pkg" android.permission.ACCESS_COARSE_LOCATION; sleep 2
-abrir; tap_label Pedal; sleep 6
-foto pedal-sem-permissao
+abrir; tap_label Pedalar; sleep 3
+capture pedal-sem-permissao
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$pkg" "android.permission.$p"; done
-adb shell am force-stop "$pkg"; abrir; tap_label Pedal
+adb shell am force-stop "$pkg"; abrir; tap_label Pedalar
+# Um toque já começa a contagem. Voltar cancela e deixa tudo pronto.
+foto pedal-contagem
+adb shell input keyevent 4; sleep 1
+pref active | grep -q 'value="true"' && { echo 'Cancelar a contagem não impediu o início' >&2; exit 1; }
 for i in 1 1 1; do ponto "$i"; done
 sleep 12
-foto pedal-antes
-read -r largura altura < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
-xy="$(python3 - "$out/current.xml" <<'PY'
-import sys, re, xml.etree.ElementTree as ET
-n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == 'Pedal')
-print(re.findall(r'\d+', n.get('bounds'))[1])
-PY
-)"
-echo "Tela ${largura}x${altura}, barra de abas em $xy"
-tap_label 'Iniciar pedal'
-sleep 2; conferir active true
-# Lê a posição dos botões com o pedal pausado, quando o relógio está parado.
-botao_y="$(python3 - "$out/current.xml" <<'PY'
-import sys, re, xml.etree.ElementTree as ET
-n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == 'Iniciar pedal')
-a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[1]+a[3])//2)
-PY
-)"
+capture pedal-antes
+iniciar_pedal
 for i in $(seq 1 12); do ponto "$i"; done
 sleep 6; foto pedal-gravando
-adb shell input tap "$((largura / 4))" "$botao_y"; sleep 2
+adb shell input tap "$((largura / 9))" "$botao_y"; sleep 2; foto pedal-numeros
+adb shell input tap "$((largura / 9))" "$botao_y"; sleep 2
+tocar_centro
 pref pausedAt | grep -qv 'value="0"' || { echo 'Não pausou' >&2; foto falha; exit 1; }
 antes="$(pref rideMeters)"
 for i in 13 14 15; do ponto "$i"; done
@@ -91,20 +87,48 @@ adb shell input keyevent 3; adb shell input keyevent 223
 for i in $(seq 21 35); do ponto "$i"; done
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; abrir; sleep 8
 foto pedal-apos-segundo-plano
-adb shell input tap "$((largura / 4))" "$botao_y"; sleep 2
+tocar_centro
 tap_label Finalizar
 capture pedal-confirmar
-tap_label 'Salvar pedal'; sleep 10
+tap_label 'Salvar pedal'; foto pedal-fim-1; sleep 2; foto pedal-fim-2; sleep 6
 conferir active false
-capture pedal-terminado
-tap_label Voltar
-capture pedal-historico
+capture pedal-cartaz
+for _ in 1 2; do adb shell input swipe 540 1700 540 600 300; sleep 1; done
+sleep 6; foto pedal-detalhe
+tap_label 'Compartilhar cartaz'; sleep 4
+foto compartilhar
+adb shell input keyevent 4; sleep 2
+tap_label Fechar
+capture cartazes
+# Segurar finaliza direto, e a barra amarela leva de volta ao pedal.
+tap_label Pedalar; sleep 5; conferir active true
+adb shell input keyevent 4; sleep 2; foto pedal-em-segundo-plano
+adb shell input tap "$((largura / 2))" "$botao_y"; sleep 3
+for i in $(seq 36 42); do ponto "$i"; done
+tocar_centro; capture pedal-pausado-2
+read -r x y < <(python3 - "$out/current.xml" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == 'Finalizar')
+a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[0]+a[2])//2, (a[1]+a[3])//2)
+PY
+)
+adb shell input swipe "$x" "$y" "$x" "$y" 1600; sleep 5
+conferir active false
+tap_label Fechar
+capture cartazes-dois
 tap_label Garagem
 capture garagem-apos-pedal
 grep -qE '200,[0-9] km' "$out/garagem-apos-pedal.xml" || { echo 'A pedalada não somou na bike' >&2; exit 1; }
 tap_label Início
 capture home-com-garagem
-adb exec-out run-as "$pkg" sh -c 'cat files/rides/*.json' > "$out/pedalada-simulada.json"
+# Aparelho pequeno com a maior letra: gravar continua sem rolar.
+adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; sleep 2
+adb shell am force-stop "$pkg"; abrir; capture pequeno-home
+tap_label Pedalar; sleep 6; conferir active true; foto pequeno-gravando
+adb shell input tap 360 1180; sleep 2; capture pequeno-pausado
+tap_label Finalizar; tap_label 'Salvar pedal'; sleep 4; conferir active false
+adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0; sleep 2
+adb exec-out run-as "$pkg" sh -c 'cat $(ls -t files/rides/*.json | tail -1)' > "$out/pedalada-simulada.json"
 python3 - "$out/pedalada-simulada.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))

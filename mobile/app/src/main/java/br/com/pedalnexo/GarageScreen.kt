@@ -29,7 +29,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -52,21 +51,24 @@ internal fun GarageTab(bikes: List<Bike>, rides: List<RideSummary>, actions: Gar
         bike != null && screen.startsWith("editar:") -> BikeForm(bike, { screen = bike.id }) { b -> actions.save(b).also { if (it) screen = b.id } }
         bike != null -> BikePage(bike, rides, actions, { screen = "lista" }) { screen = "editar:${bike.id}" }
         else -> Page {
-            Text("Minha garagem", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            if (bikes.isEmpty()) Text("Adicione sua bicicleta e a quilometragem. A partir daí a garagem soma as pedaladas e avisa quando chega a hora de cada cuidado.")
+            Text("Garagem", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+            if (bikes.isEmpty()) {
+                BikeDrawing(Modifier.fillMaxWidth().height(250.dp).clip(MaterialTheme.shapes.extraLarge).background(Color(0xFF0B6B46)))
+                Text("Adicione sua bicicleta e a quilometragem. Cada pedal soma nela, e a garagem avisa quando chega a hora de cada cuidado.", style = MaterialTheme.typography.bodyLarge)
+            }
             bikes.forEach { b ->
                 val km = b.kmNow(rides)
                 val next = b.cares(km).first()
-                Card({ screen = b.id }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(2.dp)) {
-                    BikePhoto(actions.photo(b.id), b, Modifier.fillMaxWidth().height(170.dp))
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(b.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("${b.type} · ${odometer(km)}")
+                Card({ screen = b.id }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = Cor.piso)) {
+                    BikePhoto(actions.photo(b.id), b, Modifier.fillMaxWidth().height(250.dp))
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(b.name, style = MaterialTheme.typography.titleLarge)
+                        Text(odometer(km), style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = TABULAR), color = Cor.faixa)
                         CareLine(next)
                     }
                 }
             }
-            Button({ screen = "nova" }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Adicionar bicicleta") }
+            Button({ screen = "nova" }, Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("Adicionar bicicleta", style = MaterialTheme.typography.titleMedium) }
             account()
         }
     }
@@ -74,12 +76,12 @@ internal fun GarageTab(bikes: List<Bike>, rides: List<RideSummary>, actions: Gar
 internal fun odometer(km: Double) = String.format(PT_BR, "%,.1f km", km)
 
 @Composable
-internal fun Page(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+internal fun Page(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
 
 @Composable
 internal fun CareLine(state: CareState) {
-    val (back, front) = when { state.due -> Color(0xFFB5302B) to Color.White; state.near -> Color(0xFFF6C516) to Color(0xFF24292B); else -> Color(0xFFDDEEE5) to Color(0xFF0A4A33) }
+    val (back, front) = when { state.due -> Color(0xFFB5302B) to Color.White; state.near -> Color(0xFFF6C516) to Color(0xFF24292B); else -> Color(0xFF1F4A37) to Color(0xFFC9F0DC) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(careText(state.left), Modifier.background(back, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp), color = front, style = MaterialTheme.typography.labelLarge)
         Text(state.care.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -112,32 +114,32 @@ private fun BikePage(bike: Bike, rides: List<RideSummary>, actions: GarageAction
         if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(bike.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(bike.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 Text(bike.type + if (bike.serial.isNotEmpty()) " · série ${bike.serial}" else "")
             }
             TextButton(edit) { Text("Editar") }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(odometer(km), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                Text(odometer(km), style = MaterialTheme.typography.displaySmall)
                 Text(if (own.isEmpty()) "Nenhuma pedalada com esta bike" else "${own.size} ${if (own.size == 1) "pedalada" else "pedaladas"} com esta bike", style = MaterialTheme.typography.bodyMedium)
             }
             TextButton({ reading = true }) { Text("Corrigir km") }
         }
-        Text("Cuidados", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Cuidados", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         bike.cares(km).forEach { state ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 CareLine(state)
+                LinearProgressIndicator({ (1 - state.left / state.care.everyKm).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 6.dp).height(8.dp), color = if (state.due) Cor.alerta else if (state.near) Cor.faixa else Cor.mata, trackColor = Cor.pisoAlto, drawStopIndicator = {})
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(state.care.tip, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton({ save(bike.withCareDone(state.care, km, System.currentTimeMillis())) }) { Text("Já fiz") }
                 }
-                HorizontalDivider()
             }
         }
         Text("Intervalos são ponto de partida. O manual do fabricante vale mais.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (bike.history.isNotEmpty()) {
-            Text("Histórico de manutenção", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Histórico de manutenção", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             bike.history.take(20).forEach { (at, atKm, what) -> Text("${at.take(10).split("-").reversed().joinToString("/")}, ${odometer(atKm)}: $what") }
         }
         TextButton({ removing = true }) { Text("Remover bicicleta", color = MaterialTheme.colorScheme.error) }
@@ -169,7 +171,7 @@ private fun BikeForm(bike: Bike?, back: () -> Unit, save: (Bike) -> Boolean) {
     val value = if (km.isBlank()) 0.0 else parseKm(km)
     Page {
         TextButton(back) { Text("Voltar") }
-        Text(if (bike == null) "Nova bicicleta" else "Editar bicicleta", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(if (bike == null) "Nova bicicleta" else "Editar bicicleta", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = { Text("Como você chama a bike") }, singleLine = true, isError = tried && name.isBlank(),
             supportingText = if (tried && name.isBlank()) { { Text("Dê um nome para a bike.") } } else null)
         Text("Tipo", style = MaterialTheme.typography.titleMedium)
@@ -192,7 +194,7 @@ private fun BikePhoto(file: File, bike: Bike, modifier: Modifier) {
     LaunchedEffect(file.path, file.lastModified()) { image = withContext(Dispatchers.IO) { if (file.exists()) BitmapFactory.decodeFile(file.path) else null } }
     val bitmap = image
     if (bitmap != null) Image(bitmap.asImageBitmap(), "Foto de ${bike.name}", modifier, contentScale = ContentScale.Crop)
-    else BikeDrawing(modifier.background(Color(0xFF172E27)))
+    else BikeDrawing(modifier.background(Color(0xFF0B6B46)))
 }
 
 /** Reduz e regrava em JPEG: a localização e os outros metadados da câmera não ficam no arquivo. */

@@ -1,7 +1,7 @@
 name: Android UX evidence
 on:
   push:
-    branches: ['ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa']
+    branches: ['ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa', 'claude/premium']
     paths: ['mobile/**', '.github/workflows/android-ux-evidence.yml']
   workflow_dispatch:
 permissions:
@@ -37,7 +37,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          script: bash mobile/qa/capture-ux.sh
+          script: timeout 840 bash mobile/qa/capture-ux.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,6 +53,13 @@ jobs:
       contents: write
     concurrency: evidencias-android
     steps:
+      - uses: actions/checkout@v4
+      # A mesma cartografia no navegador: o emulador não desenha os nomes das ruas.
+      - name: Render map style
+        continue-on-error: true
+        run: |
+          mkdir -p bruto && pip install --quiet playwright && python -m playwright install --with-deps chromium
+          python mobile/qa/mapa.py bruto
       - uses: actions/download-artifact@v4
         with:
           name: ux-evidence-${{ github.sha }}

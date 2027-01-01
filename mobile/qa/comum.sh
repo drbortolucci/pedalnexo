@@ -28,10 +28,12 @@ PY
   adb exec-out screencap -p > "$out/falha.png"; return 1
 }
 capture() { sleep 2; dump; cp "$out/current.xml" "$out/$1.xml"; adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; echo "[$1] $(textos "$out/$1.xml")"; }
+# Procura o texto por até 5 leituras: em servidor lento a tela demora a aparecer.
 tap_label() {
-  dump
   local xy
-  xy="$(python3 - "$1" "$out/current.xml" <<'PY'
+  for _ in 1 2 3 4 5; do
+    dump
+    xy="$(python3 - "$1" "$out/current.xml" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[2]).iter('node'):
     if sys.argv[1] in (node.get('text'), node.get('content-desc')):
@@ -39,12 +41,13 @@ for node in ET.parse(sys.argv[2]).iter('node'):
         if c>a and d>b:
             print((a+c)//2,(b+d)//2)
             break
-else:
-    raise SystemExit('Missing UI label: '+sys.argv[1])
 PY
 )"
-  adb shell input tap $xy
-  sleep 1
+    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1; return 0; fi
+    sleep 2
+  done
+  echo "Missing UI label: $1. Na tela: $(textos "$out/current.xml")" >&2
+  foto falha; return 1
 }
 fechar_teclado() { sleep 1; if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent 4; sleep 1; fi; }
 # Cerca de 20 m por ponto, com altitude e velocidade (19,4 nós = 36 km/h).
@@ -53,3 +56,27 @@ ponto() { adb emu geo fix "$(python3 -c "print(f'{-46.6590 + ($1%7)*0.00004:.6f}
 foto() { adb exec-out screencap -p > "$out/$1.png"; test -s "$out/$1.png"; echo "[$1] imagem"; }
 pref() { adb exec-out run-as "$pkg" cat shared_prefs/garage.xml | grep "name=\"$1\"" || true; }
 conferir() { pref "$1" | grep -q "$2" || { echo "Esperado $1 = $2, veio: $(pref "$1")" >&2; foto falha; exit 1; }; }
+# Centro da fileira de botões do pedal: o de pausar e o de iniciar ocupam o mesmo lugar.
+tocar_centro() { adb shell input tap "$((largura / 2))" "$botao_y"; sleep 2; }
+altura_botao() { python3 - "$out/current.xml" "$1" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == sys.argv[2])
+a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[1]+a[3])//2)
+PY
+}
+# A contagem de 3 segundos muda a tela o tempo todo: espera por ela, sem ler a tela.
+iniciar_pedal() {
+  tap_label 'Iniciar pedal'
+  botao_y="$(altura_botao 'Iniciar pedal')"
+  read -r largura altura < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
+  sleep 4; conferir active true
+}
+# Logo depois de abrir, a tela pode ainda não ter aparecido.
+passar_boas_vindas() {
+  for _ in $(seq 1 10); do
+    dump
+    if grep -q 'text="Começar"' "$out/current.xml"; then tap_label Começar; return; fi
+    if grep -q 'text="Início"' "$out/current.xml"; then return; fi
+    sleep 1
+  done
+}

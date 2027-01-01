@@ -1,0 +1,8 @@
+<resources>
+    <color name="asfalto">#0E1412</color>
+    <color name="faixa">#F6C516</color>
+    <style name="PedalNexo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/asfalto</item>
+        <item name="android:colorAccent">@color/faixa</item>
+    </style>
+</resources>
