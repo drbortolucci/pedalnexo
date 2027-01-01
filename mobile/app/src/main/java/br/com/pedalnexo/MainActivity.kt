@@ -66,7 +66,11 @@ class MainActivity : ComponentActivity() {
         precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val nowActive = prefs.getBoolean("active", false)
         // A lista vem antes: a tela abre o pedal recém-terminado.
-        if (wasActive && !nowActive) { rides = store.finished(); settle(); account.sync(true) }
+        if (wasActive && !nowActive) {
+            // Antes de gravar: fechar a volta avisa esta mesma função, que não pode contar o pedal duas vezes.
+            active = false
+            rides = store.finished(); settle(); account.sync(true)
+        }
         lapFrom = if (nowActive && prefs.contains("lapFrom") && prefs.getString("lapRide", "") == prefs.getString("rideId", null)) prefs.getLong("lapFrom", 0) else null
         active = nowActive
         paused = nowActive && prefs.getLong("pausedAt", 0) > 0
