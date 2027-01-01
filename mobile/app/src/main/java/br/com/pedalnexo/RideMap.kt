@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -42,15 +42,16 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-private const val STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
+private const val STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
 /** Sem internet na primeira abertura não há estilo salvo: fundo liso, e o traçado aparece do mesmo jeito. */
-private const val BLANK_STYLE = """{"version":8,"sources":{},"layers":[{"id":"fundo","type":"background","paint":{"background-color":"#E9EDEC"}}]}"""
+private const val BLANK_STYLE = """{"version":8,"sources":{},"layers":[{"id":"fundo","type":"background","paint":{"background-color":"#18211D"}}]}"""
 private val BRAZIL = LatLng(-15.8, -47.9)
 
-/** Mapa do pedal. [follow] centraliza na posição; [fit] enquadra o percurso inteiro (pedal terminado). */
+/** Mapa do pedal. [follow] centraliza na posição; [fit] enquadra o percurso inteiro (pedal terminado).
+ * Com [heading] o mapa gira e se inclina para o caminho à frente ficar em cima. */
 @Composable
 internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolean, fit: Boolean, description: String,
-    onGesture: () -> Unit, onCredits: () -> Unit, modifier: Modifier = Modifier, overlay: @Composable androidx.compose.foundation.layout.BoxScope.(online: Boolean) -> Unit = {}) {
+    onGesture: () -> Unit, onCredits: () -> Unit, modifier: Modifier = Modifier, heading: Float? = null, overlay: @Composable androidx.compose.foundation.layout.BoxScope.(online: Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -117,11 +118,13 @@ internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolea
         style?.getSourceAs<GeoJsonSource>("posicao")?.setGeoJson(FeatureCollection.fromFeatures(
             if (position == null) emptyList() else listOf(Feature.fromGeometry(Point.fromLngLat(position.longitude, position.latitude)))))
     }
-    LaunchedEffect(map, position, follow) {
+    LaunchedEffect(map, position, heading, follow) {
         val m = map ?: return@LaunchedEffect
         if (!follow || position == null) return@LaunchedEffect
         val near = placed && m.cameraPosition.zoom >= 13
-        if (near) m.easeCamera(CameraUpdateFactory.newLatLng(position), 700) else m.moveCamera(CameraUpdateFactory.newLatLngZoom(position, 16.0))
+        val target = CameraPosition.Builder().target(position).zoom(if (near) m.cameraPosition.zoom else 16.5)
+            .bearing(heading?.toDouble() ?: 0.0).tilt(if (heading != null) 50.0 else 0.0).build()
+        if (near) m.easeCamera(CameraUpdateFactory.newCameraPosition(target), 900) else m.moveCamera(CameraUpdateFactory.newCameraPosition(target))
         placed = true
     }
     LaunchedEffect(map, fit, points) {
@@ -137,17 +140,18 @@ internal fun RideMap(points: List<TrackPoint>, position: LatLng?, follow: Boolea
     Box(modifier) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = description })
         overlay(online)
-        Text("OpenFreeMap © OpenMapTiles · dados © OpenStreetMap", fontSize = 11.sp, color = Color(0xFF24292B),
-            modifier = Modifier.align(Alignment.BottomEnd).background(Color.White.copy(alpha = .85f)).clickable(onClick = onCredits).padding(horizontal = 6.dp, vertical = 3.dp))
+        Text("OpenFreeMap © OpenMapTiles · dados © OpenStreetMap", fontSize = 10.sp, lineHeight = 12.sp, color = Cor.giz,
+            modifier = Modifier.align(Alignment.BottomEnd).background(Cor.asfalto.copy(alpha = .75f)).clickable(onClick = onCredits).padding(horizontal = 6.dp, vertical = 3.dp))
     }
 }
 
 private fun addRideLayers(style: Style) {
     listOf("percurso", "inicio", "posicao").forEach { style.addSource(GeoJsonSource(it, FeatureCollection.fromFeatures(emptyList<Feature>()))) }
-    style.addLayer(LineLayer("percurso-borda", "percurso").withProperties(lineColor("#FFFFFF"), lineWidth(10f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
-    style.addLayer(LineLayer("percurso-linha", "percurso").withProperties(lineColor("#B5302B"), lineWidth(6f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
-    style.addLayer(CircleLayer("inicio-ponto", "inicio").withProperties(circleColor("#F6C516"), circleRadius(6f), circleStrokeColor("#24292B"), circleStrokeWidth(3f)))
-    style.addLayer(CircleLayer("posicao-ponto", "posicao").withProperties(circleColor("#0B6B46"), circleRadius(9f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(4f)))
+    style.addLayer(LineLayer("percurso-borda", "percurso").withProperties(lineColor("#0E1412"), lineWidth(13f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
+    style.addLayer(LineLayer("percurso-linha", "percurso").withProperties(lineColor("#F6C516"), lineWidth(7f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
+    style.addLayer(CircleLayer("inicio-ponto", "inicio").withProperties(circleColor("#0E1412"), circleRadius(6f), circleStrokeColor("#F6C516"), circleStrokeWidth(3f)))
+    style.addLayer(CircleLayer("posicao-halo", "posicao").withProperties(circleColor("#FFFFFF"), circleOpacity(.22f), circleRadius(24f)))
+    style.addLayer(CircleLayer("posicao-ponto", "posicao").withProperties(circleColor("#B5302B"), circleRadius(10f), circleStrokeColor("#FFFFFF"), circleStrokeWidth(4f)))
 }
 
 @Composable

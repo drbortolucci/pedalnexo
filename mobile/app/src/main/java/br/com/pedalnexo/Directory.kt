@@ -2,7 +2,6 @@ package br.com.pedalnexo
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -10,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import java.text.Normalizer
@@ -67,7 +65,7 @@ internal fun DirectoryPage(kind: Kind, http: Http?, back: () -> Unit, openSite: 
     LaunchedEffect(attempt) { if (http != null) { loading = true; places = withContext(Dispatchers.IO) { Directory.fetch(http, kind) }; loading = false } }
     Page {
         TextButton(back) { Text("Voltar") }
-        Text(kind.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(kind.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text(kind.intro)
         val published = places
         if (!published.isNullOrEmpty() || references.isNotEmpty()) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Nome, cidade ou estado") }, singleLine = true)
@@ -79,7 +77,7 @@ internal fun DirectoryPage(kind: Kind, http: Http?, back: () -> Unit, openSite: 
             else -> Directory.search(published, query).let { found -> if (found.isEmpty()) Text("Nada encontrado. Tente outra cidade.") else found.forEach { PlaceCard(it) { it.id?.let { id -> openSite("/local/$id") } } } }
         }
         if (references.isNotEmpty()) {
-            Text("Referências públicas", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Referências públicas", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text("Páginas de terceiros, que não conferimos. Veja datas e regras com quem organiza.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Directory.search(references, query).let { found -> if (found.isEmpty()) Text("Nenhuma referência com esse nome ou lugar.") else found.forEach { p -> PlaceCard(p) { p.url?.let(openUrl) } } }
         }
@@ -87,9 +85,9 @@ internal fun DirectoryPage(kind: Kind, http: Http?, back: () -> Unit, openSite: 
     }
 }
 @Composable
-private fun PlaceCard(p: Place, open: () -> Unit) = OutlinedCard(open, Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+private fun PlaceCard(p: Place, open: () -> Unit) = Card(open, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Cor.piso)) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(p.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(p.name, style = MaterialTheme.typography.titleMedium)
         Text(listOf(p.region, p.detail).filter { it.isNotBlank() }.joinToString(" · "))
         if (p.text.isNotBlank()) Text(p.text, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
     }

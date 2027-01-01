@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -109,7 +108,7 @@ internal class Account(private val prefs: SharedPreferences, private val filesDi
 @Composable
 internal fun AccountPage(account: Account, riding: Boolean, back: () -> Unit, openSite: () -> Unit) = Page {
     TextButton(back) { Text("Voltar") }
-    Text("Sua conta", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+    Text("Sua conta", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
     if (!account.available) { Text("A conta ainda não está disponível nesta versão. Tudo continua salvo neste aparelho."); return@Page }
     if (account.testing) Text("Ambiente de homologação. Use só contas de teste.", color = MaterialTheme.colorScheme.error)
     val email = account.email

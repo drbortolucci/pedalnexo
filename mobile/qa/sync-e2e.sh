@@ -42,6 +42,7 @@ adb install -r mobile/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm clear "$pkg"
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant "$pkg" "android.permission.$p"; done
 entrar() {
+  dump; if grep -q 'text="Começar"' "$out/current.xml"; then tap_label Começar; fi
   tap_label "$3"
   tap_label E-mail; adb shell input text "$1"; fechar_teclado
   tap_label Senha; adb shell input text "$2"; fechar_teclado
@@ -82,21 +83,14 @@ igual 'Ana abre a foto nova' "$(objeto "$ta" "$nova" "$out/baixada.jpg")" 200
 igual 'foto reduzida para 1600 px, sem metadados' "$(python3 -c "from PIL import Image; i=Image.open('$out/baixada.jpg'); print(max(i.size), len(i.getexif()))")" '1600 0'
 capture sync-foto-trocada
 tap_label 'Voltar para a garagem'
-tap_label Pedal
-tap_label 'Iniciar pedal'; sleep 2; conferir active true
+tap_label Pedalar; sleep 1; adb shell input keyevent 4; sleep 1
+iniciar_pedal
 # Sem rede ao terminar: fica no aparelho e vai depois.
 adb shell cmd connectivity airplane-mode enable
 for i in $(seq 1 8); do ponto "$i"; done
-read -r largura altura < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')
-y="$(python3 - "$out/current.xml" <<'PY'
-import sys, re, xml.etree.ElementTree as ET
-n = next(n for n in ET.parse(sys.argv[1]).iter('node') if n.get('text') == 'Iniciar pedal')
-a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[1]+a[3])//2)
-PY
-)"
-adb shell input tap "$((largura / 4))" "$y"; sleep 2
+tocar_centro
 tap_label Finalizar; tap_label 'Salvar pedal'; sleep 5; conferir active false
-aguardar_tela 'Pedal de'
+aguardar_tela 'Compartilhar cartaz'; tap_label Fechar
 igual 'sem rede nada chega' "$(sql 'select count(*) from public.pedaladas')" 0
 adb shell cmd connectivity airplane-mode disable; sleep 12
 tap_label Início; tap_label 'Minha conta'; tap_label 'Sincronizar agora'

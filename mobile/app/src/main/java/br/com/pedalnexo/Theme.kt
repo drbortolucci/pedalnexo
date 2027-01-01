@@ -1,8 +1,11 @@
 package br.com.pedalnexo
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -11,17 +14,56 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 
-/** As cores do site. Todos os papéis usados pelo Material são definidos, senão o lilás padrão aparece. */
-private val Colors = lightColorScheme(
-    primary = Color(0xFF0B6B46), onPrimary = Color.White, primaryContainer = Color(0xFFDDEEE5), onPrimaryContainer = Color(0xFF0A4A33),
-    secondary = Color(0xFF2F3437), onSecondary = Color.White, secondaryContainer = Color(0xFFDDEEE5), onSecondaryContainer = Color(0xFF0A4A33),
-    tertiary = Color(0xFFB5302B), onTertiary = Color.White, error = Color(0xFFB5302B),
-    background = Color(0xFFF8FAF9), onBackground = Color(0xFF24292B), surface = Color.White, onSurface = Color(0xFF24292B),
-    surfaceVariant = Color(0xFFE9EDEC), onSurfaceVariant = Color(0xFF586064), surfaceTint = Color.White, outline = Color(0xFF7A8488), outlineVariant = Color(0xFFCBD3D1),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9EDEC))
+/** Asfalto, faixa amarela e as cores da placa. */
+internal object Cor {
+    val asfalto = Color(0xFF0E1412)
+    val piso = Color(0xFF18211D)
+    val pisoAlto = Color(0xFF222D28)
+    val faixa = Color(0xFFF6C516)
+    val tinta = Color(0xFFF4F6F1)
+    val giz = Color(0xFFB3BFB8)
+    val ciclofaixa = Color(0xFFB5302B)
+    val alerta = Color(0xFFFF9489)
+    val mata = Color(0xFF5CC08F)
+}
+
+@OptIn(ExperimentalTextApi::class)
+internal val Overpass = FontFamily(listOf(400, 500, 600, 700, 800, 900).map {
+    Font(R.font.overpass, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
+})
+/** Algarismos de mesma largura: o número não dança enquanto muda. */
+internal const val TABULAR = "tnum"
+
+private fun type(size: Int, line: Int, weight: Int, tracking: Double = 0.0) =
+    TextStyle(fontFamily = Overpass, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight(weight), letterSpacing = tracking.em)
+private val Type = Typography(
+    displayLarge = type(57, 58, 900, -.02), displayMedium = type(45, 47, 900, -.02), displaySmall = type(36, 39, 900, -.02),
+    headlineLarge = type(34, 38, 900, -.015), headlineMedium = type(30, 34, 900, -.015), headlineSmall = type(25, 29, 800, -.01),
+    titleLarge = type(21, 26, 800, -.005), titleMedium = type(17, 22, 700), titleSmall = type(15, 20, 700),
+    bodyLarge = type(17, 25, 400), bodyMedium = type(15, 21, 400), bodySmall = type(13, 18, 400),
+    labelLarge = type(15, 20, 700), labelMedium = type(13, 17, 600), labelSmall = type(12, 15, 600))
+
+/** Todos os papéis usados pelo Material são definidos, senão o lilás padrão aparece. */
+private val Colors = darkColorScheme(
+    primary = Cor.faixa, onPrimary = Cor.asfalto, primaryContainer = Color(0xFF3A3212), onPrimaryContainer = Color(0xFFFFE48A),
+    secondary = Cor.tinta, onSecondary = Cor.asfalto, secondaryContainer = Color(0xFF3A3212), onSecondaryContainer = Color(0xFFFFE48A),
+    tertiary = Cor.mata, onTertiary = Cor.asfalto, error = Cor.alerta, onError = Cor.asfalto,
+    background = Cor.asfalto, onBackground = Cor.tinta, surface = Cor.asfalto, onSurface = Cor.tinta,
+    surfaceVariant = Cor.pisoAlto, onSurfaceVariant = Cor.giz, surfaceTint = Cor.piso, outline = Color(0xFF7D8B84), outlineVariant = Color(0xFF34413B),
+    surfaceContainerLowest = Cor.asfalto, surfaceContainerLow = Cor.piso, surfaceContainer = Cor.piso, surfaceContainerHigh = Cor.pisoAlto, surfaceContainerHighest = Cor.pisoAlto)
 @Composable
-internal fun PedalTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = Colors, content = content)
+internal fun PedalTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = Colors, typography = Type,
+    shapes = Shapes(extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), content = content)
 
 /** Bike original PedalNexo, no lugar da foto que a pessoa ainda não colocou. */
 @Composable

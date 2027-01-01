@@ -59,7 +59,7 @@ internal object RideMetrics {
 internal fun SharedPreferences.activeSeconds(now: Long): Long = RideMetrics.activeSeconds(
     getLong("startedAt", 0), getLong("pausedMs", 0), getLong("pausedAt", 0), now)
 
-internal data class LiveFix(val lat: Double, val lon: Double, val accuracy: Float, val speed: Float, val at: Long) {
+internal data class LiveFix(val lat: Double, val lon: Double, val accuracy: Float, val speed: Float, val at: Long, val bearing: Float? = null) {
     fun fresh(now: Long = SystemClock.elapsedRealtime()) = now - at < 6_000
 }
 /** O que a tela precisa ver na hora. Vive na memória do processo: a verdade é o arquivo do RideStore. Só na thread principal. */
@@ -68,10 +68,11 @@ internal object RideLive {
     var points by mutableStateOf(emptyList<TrackPoint>()); private set
     var serviceRunning = false
     private var rideId: String? = null
-    fun moved(l: Location, speed: Float) { fix = LiveFix(l.latitude, l.longitude, l.accuracy, speed, SystemClock.elapsedRealtime()) }
+    /** Parado, a direção do GPS é ruído: vale a última em movimento. */
+    fun moved(l: Location, speed: Float) { fix = LiveFix(l.latitude, l.longitude, l.accuracy, speed, SystemClock.elapsedRealtime(), if (l.hasBearing() && speed > 1.5f) l.bearing else fix?.bearing) }
     fun add(id: String, point: TrackPoint, store: RideStore) { if (rideId != id) load(id, store) else points = points + point }
     /** Lê do arquivo depois de o processo ter sido encerrado no meio do pedal. */
     fun load(id: String, store: RideStore) { if (rideId != id) { points = store.track(id); rideId = id } }
     fun stopped() { fix = fix?.copy(speed = 0f) }
-    fun clear() { points = emptyList(); rideId = null }
+    fun clear() { points = emptyList(); rideId = null; fix = fix?.copy(bearing = null) }
 }

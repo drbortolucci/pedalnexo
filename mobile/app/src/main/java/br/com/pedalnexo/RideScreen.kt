@@ -1,271 +1,121 @@
 package br.com.pedalnexo
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.pm.PackageManager
-import android.location.LocationListener
-import android.location.LocationManager
-import android.location.Location
-import android.os.Bundle
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.android.geometry.LatLng
 
-internal data class RideState(val active: Boolean, val paused: Boolean, val meters: Double, val status: String,
-    val precise: Boolean, val permissionDenied: Boolean, val rides: List<RideSummary>, val bikes: List<Bike>, val bikeId: String?, val seconds: () -> Long)
-internal class RideActions(val start: () -> Unit, val pause: () -> Unit, val resume: () -> Unit, val finish: () -> Unit,
-    val appSettings: () -> Unit, val gpsSettings: () -> Unit, val credits: () -> Unit, val track: (String) -> List<TrackPoint>,
-    val chooseBike: (String?) -> Unit, val linkBike: (String, String?) -> Unit)
+private fun day(ms: Long) = java.text.SimpleDateFormat("d 'de' MMMM, HH:mm", PT_BR).format(java.util.Date(ms))
 
-/** Aba Pedal: mapa ao vivo, histórico e pedal terminado. */
+/** Aba Cartazes: a coleção de pedais. */
 @Composable
-internal fun RideTab(state: RideState, actions: RideActions) {
-    var screen by rememberSaveable { mutableStateOf("mapa") }
-    var wasActive by rememberSaveable { mutableStateOf(state.active) }
-    LaunchedEffect(state.active) {
-        if (wasActive && !state.active) state.rides.firstOrNull()?.let { screen = it.id }
-        wasActive = state.active
-    }
-    val ride = state.rides.firstOrNull { it.id == screen }
-    BackHandler(screen != "mapa") { screen = if (screen == "historico") "mapa" else "historico" }
-    when {
-        screen == "historico" -> RideHistory(state.rides, actions.track, { screen = "mapa" }) { screen = it }
-        ride != null -> RideDetail(ride, state.bikes, actions) { screen = "historico" }
-        else -> LiveRide(state, actions) { screen = "historico" }
-    }
-}
-
-@Composable
-private fun LiveRide(state: RideState, actions: RideActions, openHistory: () -> Unit) {
-    val gps = rememberGpsPreview(state.precise && !state.active)
-    val fix = if (state.active) RideLive.fix else gps.fix
-    var follow by rememberSaveable { mutableStateOf(true) }
-    var confirm by rememberSaveable { mutableStateOf(false) }
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(state.active, state.paused) { while (true) { now = SystemClock.elapsedRealtime(); delay(1000) } }
-    val seconds = remember(now, state.active, state.paused) { if (state.active) state.seconds() else 0L }
-    val points = if (state.active) RideLive.points else emptyList()
-    val gain = remember(points) { RideMetrics.elevationGain(points) }
-    val fresh = fix != null && now - fix.at < 6_000
-    val message = when {
-        !state.precise -> if (state.permissionDenied) "Localização precisa negada. Libere nas configurações para gravar." else "Toque em iniciar e permita a localização precisa."
-        !gps.enabled -> "GPS desligado. Ligue para gravar o pedal."
-        state.paused -> "Pedal pausado"
-        state.active && state.status != "Registrando pedal" -> state.status
-        !fresh -> "Procurando sinal do GPS. Vá para um lugar aberto."
-        fix!!.accuracy > 25f -> "Sinal fraco, margem de ${fix.accuracy.toInt()} m."
-        state.active -> "Gravando, margem de ${fix.accuracy.toInt()} m"
-        else -> "GPS pronto, margem de ${fix.accuracy.toInt()} m"
-    }
-    Column(Modifier.fillMaxSize()) {
-        RideMap(points, fix?.let { LatLng(it.lat, it.lon) }, follow, false,
-            if (fix == null) "Mapa, posição ainda desconhecida" else "Mapa com a sua posição e o percurso",
-            { follow = false }, actions.credits, Modifier.fillMaxWidth().weight(1f)) { online ->
-            Column(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Notice(message)
-                if (!online) Notice("Sem internet: o mapa pode ficar incompleto. ${if (state.active) "O pedal continua sendo gravado." else "Dá para gravar mesmo assim."}")
-            }
-            if (!follow && fix != null) FilledTonalButton(onClick = { follow = true }, Modifier.align(Alignment.BottomStart).padding(12.dp).heightIn(min = 48.dp)) {
-                Icon(Icons.Filled.LocationOn, null); Spacer(Modifier.width(6.dp)); Text("Centralizar")
+internal fun Collection(rides: List<RideSummary>, track: (String) -> List<TrackPoint>, open: (String) -> Unit) =
+    LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Seus cartazes", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+                Text(if (rides.isEmpty()) "Cada pedal vira um cartaz único, desenhado com o seu percurso, a subida e a hora do dia."
+                    else "${rides.size} ${if (rides.size == 1) "pedal" else "pedais"}, ${oneDecimal(rides.sumOf { it.meters })} km e ${shortTime(rides.sumOf { it.seconds })} em movimento", color = Cor.giz)
             }
         }
-        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth()) {
-                    Metric("Velocidade", if (state.active && !state.paused && fresh) RideMetrics.kmh(fix!!.speed * 3.6) else "–", "km/h", true, Modifier.weight(1f))
-                    Metric("Distância", RideMetrics.km(if (state.active) state.meters else 0.0), "km", true, Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    Metric("Tempo", RideMetrics.clock(seconds), "", false, Modifier.weight(1.2f))
-                    Metric("Média", if (state.active && seconds > 0) RideMetrics.kmh(RideMetrics.averageKmh(state.meters, seconds)) else "–", "km/h", false, Modifier.weight(1f))
-                    Metric("Subida", if (state.active && gain != null) String.format(PT_BR, "%.0f", gain) else "–", "m", false, Modifier.weight(.8f))
-                }
-                BikeChoice(state.bikes, state.bikeId, actions.chooseBike)
-                if (state.active) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(if (state.paused) actions.resume else actions.pause, Modifier.weight(1f).heightIn(min = 56.dp)) { Text(if (state.paused) "Continuar" else "Pausar") }
-                    OutlinedButton({ confirm = true }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Finalizar") }
-                } else Button(when {
-                    !state.precise && state.permissionDenied -> actions.appSettings
-                    state.precise && !gps.enabled -> actions.gpsSettings
-                    else -> { { follow = true; actions.start() } }
-                }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(when { !state.precise && state.permissionDenied -> "Abrir configurações"; state.precise && !gps.enabled -> "Ligar GPS"; else -> "Iniciar pedal" })
-                }
-                TextButton(openHistory, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Suas pedaladas (${state.rides.size})") }
-            }
-        }
-    }
-    if (confirm && state.active) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Finalizar pedal?") },
-        text = { Text("O percurso será salvo. Depois de finalizar, não dá para continuar a mesma gravação.") },
-        confirmButton = { TextButton({ confirm = false; actions.finish() }) { Text("Salvar pedal") } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Voltar") } })
-}
-
-/** Qual bike recebe a quilometragem. Some quando a garagem está vazia. */
-@Composable
-private fun BikeChoice(bikes: List<Bike>, selected: String?, choose: (String?) -> Unit) {
-    if (bikes.isEmpty()) return
-    var open by remember { mutableStateOf(false) }
-    val name = bikes.firstOrNull { it.id == selected }?.name ?: "Nenhuma"
-    Box {
-        TextButton({ open = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("Bike: $name"); Icon(Icons.Filled.ArrowDropDown, null) }
-        DropdownMenu(open, { open = false }) {
-            bikes.forEach { b -> DropdownMenuItem({ Text(b.name) }, { open = false; choose(b.id) }) }
-            DropdownMenuItem({ Text("Nenhuma") }, { open = false; choose(null) })
-        }
-    }
-}
-
-@Composable
-private fun Notice(text: String) = Surface(color = Color(0xFF172E27), contentColor = Color.White, shape = RoundedCornerShape(10.dp), shadowElevation = 3.dp) {
-    Text(text, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-}
-
-@Composable
-private fun Metric(label: String, value: String, unit: String, large: Boolean, modifier: Modifier = Modifier) =
-    Column(modifier.semantics(mergeDescendants = true) { }) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, Modifier.alignByBaseline(), style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (unit.isNotEmpty()) Text(" $unit", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium)
-        }
+        if (rides.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { LivePoster(remember { PosterData.blank(1) }, Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)) } }
+        else items(rides, key = { it.id }) { ride -> PosterThumb(ride, posterNumber(ride, rides), track, Modifier.clip(MaterialTheme.shapes.medium).clickable { open(ride.id) }) }
     }
 
+/** Um pedal: o cartaz, os números, o mapa e a altimetria. Com [celebrate], o cartaz se desenha diante da pessoa. */
 @Composable
-private fun TopLine(title: String, back: () -> Unit) = Row(Modifier.fillMaxWidth().padding(end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-    IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
-    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-}
-private fun day(ms: Long) = java.text.SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", PT_BR).format(java.util.Date(ms))
-
-@Composable
-private fun RideHistory(rides: List<RideSummary>, track: (String) -> List<TrackPoint>, back: () -> Unit, open: (String) -> Unit) = Column(Modifier.fillMaxSize()) {
-    TopLine("Suas pedaladas", back)
-    if (rides.isEmpty()) Text("Nenhuma pedalada ainda. Ao finalizar a primeira, ela aparece aqui com o mapa.", Modifier.padding(20.dp))
-    LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(rides, key = { it.id }) { ride ->
-            OutlinedCard({ open(ride.id) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RideThumbnail(ride.id, track)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${RideMetrics.km(ride.meters)} km", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("${formatDuration(ride.seconds)} · média ${RideMetrics.kmh(ride.averageKmh)} km/h")
-                        Text(day(ride.startedAt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Desenho do percurso, lido do arquivo fora da tela principal. Decorativo: os números estão ao lado. */
-@Composable
-private fun RideThumbnail(id: String, track: (String) -> List<TrackPoint>) {
-    val lines by produceTrack(id, track)
-    val line = MaterialTheme.colorScheme.tertiary
-    Canvas(Modifier.size(84.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)).padding(12.dp)) {
-        lines.forEach { l -> drawPath(Path().apply { l.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * size.width, y * size.height) else lineTo(x * size.width, y * size.height) } }, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-    }
-}
-@Composable
-private fun produceTrack(id: String, track: (String) -> List<TrackPoint>): State<List<List<Pair<Float, Float>>>> {
-    val state = remember(id) { mutableStateOf(emptyList<List<Pair<Float, Float>>>()) }
-    LaunchedEffect(id) { state.value = withContext(Dispatchers.IO) { RideMetrics.outline(RideStore.thin(track(id), 400)) } }
-    return state
-}
-
-@Composable
-private fun RideDetail(ride: RideSummary, bikes: List<Bike>, actions: RideActions, back: () -> Unit) {
-    val points = remember(ride.id) { actions.track(ride.id) }
-    val gain = remember(points) { RideMetrics.elevationGain(points) }
-    val top = ride.topMs
-    val end = points.lastOrNull()
-    Column(Modifier.fillMaxSize()) {
-        TopLine("Pedal de ${day(ride.startedAt)}", back)
-        RideMap(points, end?.let { LatLng(it.lat, it.lon) }, false, true, "Mapa do percurso", {}, actions.credits, Modifier.fillMaxWidth().weight(1f)) { online ->
-            Column(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (points.size < 2) Notice("Este pedal não tem percurso: o GPS não registrou movimento.")
-                if (!online) Notice("Sem internet: o mapa pode ficar incompleto.")
-            }
-        }
-        Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                Metric("Distância", RideMetrics.km(ride.meters), "km", true, Modifier.weight(1f))
-                Metric("Tempo", RideMetrics.clock(ride.seconds), "", false, Modifier.weight(1f))
-            }
-            Row(Modifier.fillMaxWidth()) {
-                Metric("Média", RideMetrics.kmh(ride.averageKmh), "km/h", false, Modifier.weight(1f))
-                Metric("Máxima", if (top > 0) RideMetrics.kmh(top * 3.6) else "–", "km/h", false, Modifier.weight(1f))
-                Metric("Subida", gain?.let { String.format(PT_BR, "%.0f", it) } ?: "–", "m", false, Modifier.weight(1f))
-            }
-            BikeChoice(bikes, ride.bikeId) { actions.linkBike(ride.id, it) }
-            Text("Subida estimada pela altitude do GPS.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-private class GpsPreview { var fix by mutableStateOf<LiveFix?>(null); var enabled by mutableStateOf(true) }
-/** Mostra a posição antes de iniciar, só com a tela aberta e a permissão dada. Nada é gravado. */
-@SuppressLint("MissingPermission")
-@Composable
-private fun rememberGpsPreview(locate: Boolean): GpsPreview {
+internal fun RidePage(ride: RideSummary, state: RideState, actions: RideActions, celebrate: Boolean, close: () -> Unit) {
+    BackHandler(onBack = close)
     val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    val preview = remember { GpsPreview() }
-    DisposableEffect(owner, locate) {
-        val manager = context.getSystemService(LocationManager::class.java)
-        val listener = object : LocationListener {
-            override fun onLocationChanged(l: Location) { preview.fix = LiveFix(l.latitude, l.longitude, l.accuracy, 0f, SystemClock.elapsedRealtime()) }
-            override fun onProviderEnabled(provider: String) { preview.enabled = true }
-            override fun onProviderDisabled(provider: String) { preview.enabled = false }
-            @Deprecated("Exigido até o Android 10") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val number = remember(ride.id, state.rides) { posterNumber(ride, state.rides) }
+    var points by remember(ride.id) { mutableStateOf<List<TrackPoint>?>(null) }
+    LaunchedEffect(ride.id) { points = withContext(Dispatchers.IO) { actions.track(ride.id) } }
+    val data = remember(points, number) { points?.let { PosterData.of(ride, number, it) } }
+    val drawing = remember(ride.id) { Animatable(if (celebrate) 0f else 1f) }
+    LaunchedEffect(ride.id, data != null) { if (data != null && drawing.value < 1f) { drawing.animateTo(1f, tween(2600, 250, FastOutSlowInEasing)); haptic.performHapticFeedback(HapticFeedbackType.LongPress) } }
+    var failed by remember { mutableStateOf(false) }
+    val conquests = remember(ride.id, state.rides) { Progress.conquests(ride, state.rides) }
+    val heights = data?.heights.orEmpty()
+    val gain = remember(points) { points?.let { RideMetrics.elevationGain(it) } }
+
+    Column(Modifier.fillMaxSize().background(Cor.asfalto).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(close) { if (celebrate) Icon(Icons.Filled.Close, "Fechar") else Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            Text(if (celebrate) "Pedal salvo" else day(ride.startedAt), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }
-        var on = false
-        fun start() {
-            preview.enabled = manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-            if (on || !locate || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-            try {
-                if (preview.fix == null) manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { preview.fix = LiveFix(it.latitude, it.longitude, it.accuracy, 0f, 0) }
-                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener); on = true
-            } catch (_: SecurityException) { } catch (_: IllegalArgumentException) { preview.enabled = false }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                val shape = Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+                if (data == null) Box(shape.aspectRatio(Poster.W / Poster.H).background(Moment.at(Moment.hourOf(ride.startedAt)).panel)) else LivePoster(data, shape) { drawing.value }
+            }
+            conquests.forEach { Row(Modifier.fillMaxWidth().background(Cor.faixa, MaterialTheme.shapes.medium).padding(horizontal = 18.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_medalha), null, tint = Cor.asfalto); Text(it, color = Cor.asfalto, style = MaterialTheme.typography.titleMedium)
+            } }
+            if (failed) Text("Não foi possível criar a imagem. Verifique o espaço do aparelho.", color = MaterialTheme.colorScheme.error)
+            Row(Modifier.fillMaxWidth()) {
+                Stat("Média", RideMetrics.kmh(ride.averageKmh), "km/h", Modifier.weight(1f))
+                Stat("Máxima", if (ride.topMs > 0) RideMetrics.kmh(ride.topMs * 3.6) else "–", "km/h", Modifier.weight(1f))
+                Stat("Subida", gain?.let { String.format(PT_BR, "%.0f", it) } ?: "–", "m", Modifier.weight(.8f))
+            }
+            if (heights.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = "Perfil de altitude do pedal" }) {
+                    drawPath(Path().apply { moveTo(0f, size.height); heights.forEachIndexed { i, v -> lineTo(size.width * i / (heights.size - 1), size.height * (.9f - .85f * v)) }; lineTo(size.width, size.height); close() }, Cor.pisoAlto)
+                }
+                val altitudes = points.orEmpty().mapNotNull { it.altitude }
+                Text("De ${altitudes.min().toInt()} a ${altitudes.max().toInt()} m de altitude, estimativa do GPS.", style = MaterialTheme.typography.bodyMedium, color = Cor.giz)
+            }
+            points?.let { track ->
+                if (track.size < 2) Text("Este pedal não tem percurso: o GPS não registrou movimento.", color = Cor.giz)
+                else RideMap(track, track.last().let { LatLng(it.lat, it.lon) }, false, true, "Mapa do percurso", {}, actions.credits, Modifier.fillMaxWidth().height(320.dp).clip(MaterialTheme.shapes.large)) { online ->
+                    if (!online) Text("Sem internet: o mapa pode faltar.", Modifier.align(Alignment.TopStart).padding(12.dp).background(Cor.asfalto, MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (state.bikes.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("Quilometragem para", Modifier.weight(1f), color = Cor.giz); BikeChoice(state.bikes, ride.bikeId) { actions.linkBike(ride.id, it) } }
+            Spacer(Modifier.height(4.dp))
         }
-        fun stop() { if (on) { manager.removeUpdates(listener); on = false } }
-        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) start() else if (e == Lifecycle.Event.ON_PAUSE) stop() }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer); stop() }
+        // Sempre à mão, sem rolar.
+        Button({ data?.let { scope.launch { failed = !Poster.share(context, it) } } }, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 60.dp), enabled = data != null) {
+            Icon(painterResource(R.drawable.ic_compartilhar), null); Spacer(Modifier.width(10.dp)); Text("Compartilhar cartaz", style = MaterialTheme.typography.titleMedium)
+        }
     }
-    return preview
+}
+
+@Composable
+internal fun Stat(label: String, value: String, unit: String, modifier: Modifier = Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {
+    Row { Text(value, Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = TABULAR), color = Color.White, maxLines = 1); Text(" $unit", Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium, color = Cor.giz, maxLines = 1) }
+    Text(label, style = MaterialTheme.typography.bodyMedium, color = Cor.giz)
 }

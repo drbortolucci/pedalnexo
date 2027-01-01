@@ -1,13 +1,13 @@
 package br.com.pedalnexo
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -30,19 +30,18 @@ internal object Challenges {
     }
 }
 @Composable
-internal fun ChallengeCard(rides: List<RideSummary>) {
+internal fun ChallengeRings(rides: List<RideSummary>) {
     val now = System.currentTimeMillis()
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Desafios de ${Challenges.month(now)}", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Challenges.of(rides, now).forEach { c ->
-                Column(Modifier.semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(c.name, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator({ (c.done / c.goal).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(10.dp), trackColor = MaterialTheme.colorScheme.surface, drawStopIndicator = {})
-                    Text("${if (c.unit == "km") RideMetrics.kmh(c.done) else c.done.toInt().toString()} de ${c.goal} ${c.unit}${if (c.complete) ", desafio do mês completo" else ""}")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Challenges.of(rides, now).forEachIndexed { i, c ->
+            val color = if (i == 0) Cor.faixa else Cor.mata
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator({ (c.done / c.goal).toFloat().coerceIn(0f, 1f) }, Modifier.size(132.dp), color = color, trackColor = Cor.pisoAlto, strokeWidth = 13.dp, strokeCap = StrokeCap.Round, gapSize = 0.dp)
+                    Text(if (c.unit == "km") String.format(PT_BR, if (c.done < 100) "%.1f" else "%.0f", c.done) else c.done.toInt().toString(), color = Color.White, style = figure(32.dp))
                 }
+                Text("de ${c.goal} ${c.unit}${if (c.complete) ", mês completo" else ""}", style = MaterialTheme.typography.titleSmall)
             }
-            Text("Só seus: ninguém mais vê.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
