@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 
@@ -186,7 +186,7 @@ private fun Home(ride: RideState, actions: RideActions, account: Account, articl
         if (articles.size > 1) { Spacer(Modifier.height(6.dp)); Title("Mais da revista"); MagazineShelf(articles.drop(1), read) }
         Spacer(Modifier.height(40.dp))
     }
-    Row(Modifier.fillMaxWidth().graphicsLayer { translationY = -scroll.value.toFloat() }.statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().offset { IntOffset(0, -scroll.value) }.statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("PedalNexo", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black))
         TextButton(openAccount, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(painterResource(R.drawable.ic_conta), null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(if (account.email == null) "Entrar" else "Minha conta") }
     }

@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.IOException
@@ -88,7 +88,7 @@ private fun Meta(a: Article, color: Color) = Text("${a.dateBr} · ${a.minutes} m
 internal fun MagazineCover(lead: Article, height: androidx.compose.ui.unit.Dp, scroll: () -> Int, open: (String) -> Unit) =
     Column(Modifier.fillMaxWidth().clickable { open(lead.slug) }) {
         Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
-            Scene(lead.scene, Modifier.fillMaxSize().graphicsLayer { translationY = scroll() * .35f })
+            Scene(lead.scene, Modifier.fillMaxSize().offset { IntOffset(0, (scroll() * .35f).toInt()) })
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cor.asfalto.copy(alpha = .5f), .3f to Color.Transparent, .78f to Color.Transparent, 1f to Cor.asfalto)))
         }
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
