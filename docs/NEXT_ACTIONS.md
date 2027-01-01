@@ -2,6 +2,13 @@
 
 Atualizado em 01/01/2027.
 
+## Música, percursos e dados da pessoa (01/01/2027, branch `claude/percursos`, draft)
+- `Music.kt`: teclas de mídia para o app de música que a pessoa já usa. Sem permissão nem licença.
+- `Course.kt`: marcar volta ou repetir pedal, diferença ao vivo e recorde. Só no aparelho; não sincroniza. O tempo inclui paradas.
+- Excluir conta e baixar dados: migração `20270101170000_excluir_conta.sql`. **Falta aplicar na homologação e na produção.** O Google Play exige exclusão de conta no app e uma página pública, que é `/excluir-conta`.
+- Apagar pedal e exportar GPX na página do pedal.
+- Prioridades do produto: `docs/ROADMAP_PRODUTO.md`.
+
 ## Android premium (01/01/2027, branch `claude/premium`, draft)
 - Pedido do fundador: parecer app, não site, e gravar sem rolar a tela.
 - `Shell.kt`: casca, início, explorar, boas-vindas e o botão Pedalar, fixo no centro da barra. Um toque abre a contagem e começa a gravar.
