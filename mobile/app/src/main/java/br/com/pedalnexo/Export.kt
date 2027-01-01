@@ -34,11 +34,11 @@ internal object Export {
     }
     /** Só as pastas da pessoa. Sem conta, a raiz também guarda as pastas de outras contas, que não entram. */
     fun zip(root: File, out: OutputStream) = ZipOutputStream(out).use { zip ->
-        for (folder in listOf("rides", "garage", "percursos")) File(root, folder).listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.sortedBy { it.name }?.forEach { f ->
+        for (folder in listOf("rides", "garage", "percursos", "desafios")) File(root, folder).listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.sortedBy { it.name }?.forEach { f ->
             zip.putNextEntry(ZipEntry("$folder/${f.name}")); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
         }
     }
-    suspend fun share(context: Context, name: String, type: String, title: String, write: (File) -> Unit): Boolean {
+    suspend fun share(context: Context, name: String, type: String, title: String, text: String? = null, write: (File) -> Unit): Boolean {
         val uri = withContext(Dispatchers.IO) {
             try {
                 val file = File(File(context.cacheDir, "cartazes").apply { mkdirs() }, name)
@@ -47,6 +47,7 @@ internal object Export {
             } catch (_: IOException) { null }
         } ?: return false
         val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (text != null) send.putExtra(Intent.EXTRA_TEXT, text)
         send.clipData = ClipData.newRawUri(title, uri)
         return try { context.startActivity(Intent.createChooser(send, title)); true } catch (_: ActivityNotFoundException) { false }
     }

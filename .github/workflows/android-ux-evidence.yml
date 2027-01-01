@@ -1,7 +1,7 @@
 name: Android UX evidence
 on:
   push:
-    branches: ['ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa', 'claude/premium', 'claude/percursos', 'claude/redes']
+    branches: ['ux/android-commercial-15', 'claude/integracao-p0', 'claude/android-mapa', 'claude/premium', 'claude/percursos', 'claude/redes', 'claude/desafios']
     paths: ['mobile/**', '.github/workflows/android-ux-evidence.yml']
   workflow_dispatch:
 permissions:
@@ -37,6 +37,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: timeout 1200 bash mobile/qa/capture-ux.sh
       - uses: actions/upload-artifact@v4
         if: always()

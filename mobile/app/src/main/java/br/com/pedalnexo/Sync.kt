@@ -104,13 +104,14 @@ internal class Space(filesDir: File, val userId: String?) {
     val rides = RideStore(File(root, "rides"))
     val garage = GarageStore(File(root, "garage"))
     val courses = CourseStore(File(root, "percursos"))
+    val dares = DareStore(File(root, "desafios"))
     val marks = File(root, "sync.json")
     /** Ao entrar, o que foi feito sem conta passa para a conta. Repetir depois de uma queda continua de onde parou. */
     fun adopt(from: Space) {
         if (from.root == root) return
         val mine = garage.load()
         from.garage.load().filter { b -> mine.none { it.id == b.id } }.forEach { garage.put(it) }
-        for (name in listOf("garage", "rides", "percursos")) File(from.root, name).listFiles()?.forEach { f ->
+        for (name in listOf("garage", "rides", "percursos", "desafios")) File(from.root, name).listFiles()?.forEach { f ->
             if (f.name == "garagem.json" || f.name.endsWith(".tmp")) return@forEach
             val to = File(File(root, name).apply { mkdirs() }, f.name)
             if (to.exists() || f.renameTo(to)) f.delete()

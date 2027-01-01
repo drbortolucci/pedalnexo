@@ -142,6 +142,23 @@ capture home-com-garagem
 tap_label 'Ver evolução e escolher uma meta'; capture evolucao
 tap_label 'Meta da semana em quilômetros'; capture evolucao-meta
 tap_label Voltar; capture home-com-meta
+# Desafio: cria, convida, recebe o placar de uma amiga e aceita um convite novo.
+adb shell am force-stop "$pkg"; abrir; sleep 2
+achar() { for _ in 1 2 3 4 5 6 7 8; do dump; if grep -q "text=\"$1\"" "$out/current.xml"; then adb shell input swipe 540 1500 540 1200 400; sleep 1; return; fi; adb shell input swipe 540 1700 540 1000 400; sleep 1; done; }
+achar 'Criar desafio'; capture home-desafios
+tap_label 'Criar desafio'; capture desafio-criar
+tap_label Criar; capture desafio
+tap_label 'Convidar amigos'; tap_label 'Seu nome'; adb shell input text Diego; fechar_teclado; capture desafio-nome; tap_label Enviar; sleep 5; foto desafio-convite; voltar_do_sistema
+arq="$(adb exec-out run-as "$pkg" ls files/desafios | tr -d '\r' | head -1)"
+convite="$(adb exec-out run-as "$pkg" cat "files/desafios/$arq" | python3 -c "import json,sys; print(json.load(sys.stdin)['convite'])")"
+ver_convite() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $pkg" >/dev/null; sleep 2; }
+ver_convite "pedalnexo://desafio#${convite#*#}&p=Bia&s=42.5&e=1798800000"
+capture desafio-placar; grep -q 'Bia' "$out/desafio-placar.xml" || { echo 'O placar da amiga não entrou' >&2; exit 1; }
+inicio="$(date +%Y-%m-%d)"; fim="$(date -d '+20 days' +%Y-%m-%d)"
+ver_convite "pedalnexo://desafio#v=1&id=20000000-0000-4000-8000-000000000002&t=dias&m=5&i=$inicio&f=$fim&n=Cinco+dias+de+pedal&c=Bia"
+capture desafio-recebido
+tap_label 'Aceitar desafio'; capture desafio-aceito
+test "$(adb exec-out run-as "$pkg" ls files/desafios | grep -c json)" = 2 || { echo 'O convite aceito não foi salvo' >&2; exit 1; }
 # Aparelho pequeno com a maior letra: gravar continua sem rolar.
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; sleep 2
 adb shell am force-stop "$pkg"; abrir; capture pequeno-home

@@ -2,6 +2,14 @@
 
 Atualizado em 01/01/2027.
 
+## Desafio entre amigos (01/01/2027, branch `claude/desafios`, draft)
+- `Dare.kt`: o convite leva o desafio inteiro depois do `#`, então funciona sem conta e sem servidor, e o site não recebe nome nem placar. Conta distância, dias ou tempo; velocidade não.
+- Cada aparelho faz a própria conta. O placar junta o que cada amigo enviar; é a palavra dele.
+- `/desafio` no site abre o aplicativo. **Não publicada:** até lá, o endereço do convite não abre página, e o caminho é copiar a mensagem e tocar em Tenho um convite.
+- Depois de publicar: `assetlinks.json` com a chave da loja, para o endereço abrir o app direto.
+- Placar ao vivo precisa de conta para todos, e isso depende do SMTP.
+- As manchas vermelhas nos nomes de rua eram do emulador: com `-gpu swangle_indirect` os nomes aparecem certos.
+
 ## Redes sociais, voz, meta e evolução (01/01/2027, branch `claude/redes`, draft)
 - Compartilhar em três formatos: cartaz, story e vídeo de 5,5 s feito no aparelho (`Video.kt`). Botão direto para Stories depende de identificador da Meta; para o TikTok, do app já publicado.
 - `Voice.kt`: voz por quilômetro e por volta, inclusive com a tela apagada. Falta ouvir em aparelho real.

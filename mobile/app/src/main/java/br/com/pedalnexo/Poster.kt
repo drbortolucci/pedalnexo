@@ -55,9 +55,12 @@ internal enum class Moment(val title: String, val sky: List<Long>, val sun: Long
     }
 }
 
+/** Texto de um convite de desafio, no lugar do percurso e dos números do pedal. */
+internal class PosterNotice(val name: String, val kicker: String, val big: String, val unit: String, val dates: String)
+
 /** Tudo o que o desenho precisa. Sem percurso nem altitude o cartaz continua valendo, só que mais quieto. */
 internal class PosterData(val startedAt: Long, val seed: Long, val number: Int, val meters: Double, val seconds: Long,
-    val route: List<List<Pair<Float, Float>>>, val heights: List<Float>, val rise: Double, val blank: Boolean = false, val seal: String? = null) {
+    val route: List<List<Pair<Float, Float>>>, val heights: List<Float>, val rise: Double, val blank: Boolean = false, val seal: String? = null, val notice: PosterNotice? = null) {
     val hour = Moment.hourOf(startedAt)
     val moment = Moment.at(hour)
     val description get() = if (blank) "Cartaz em branco, à espera do próximo pedal"
@@ -128,7 +131,7 @@ private class Painter(val H: Float, val top: Float, val bottom: Float, val story
             val at = x * (d.heights.size - 1); val a = at.toInt(); val b = min(a + 1, d.heights.size - 1)
             d.heights[a] + (d.heights[b] - d.heights[a]) * (at - a)
         }
-        if (d.blank) blankRoute(c, p, m) else route(c, p, d, m, progress)
+        if (d.notice != null) Unit else if (d.blank) blankRoute(c, p, m) else route(c, p, d, m, progress)
         text(c, p, d, m, face, progress)
         if (d.seal != null && progress > .85f) seal(c, p, d.seal, m, face, ((progress - .85f) / .15f).coerceIn(0f, 1f))
         c.restore()
@@ -193,6 +196,22 @@ private class Painter(val H: Float, val top: Float, val bottom: Float, val story
         font(27f, 900, m.top); c.drawText(if (story) "pedalnexo.com.br" else "PedalNexo", 48f, 76f + top, p)
         font(25f, 600, m.top, 217, Paint.Align.RIGHT)
         c.drawText(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", PT_BR).format(Instant.ofEpochMilli(d.startedAt).atZone(ZoneId.systemDefault())).replace(".", ""), W - 48, 76f + top, p)
+        if (d.notice != null) {
+            val n = d.notice
+            // O nome ocupa o céu, em até três linhas que cabem na largura.
+            font(84f, 900, m.top)
+            val lines = mutableListOf<String>()
+            for (word in n.name.split(" ")) { val joined = if (lines.isEmpty()) word else lines.last() + " " + word; if (lines.isNotEmpty() && p.measureText(joined) <= W - 96) lines[lines.size - 1] = joined else lines += word }
+            val widest = lines.maxOf { p.measureText(it) }
+            if (widest > W - 96) p.textSize = 84f * (W - 96) / widest
+            lines.take(3).forEachIndexed { i, line -> c.drawText(line, 46f, 200f + i * p.textSize * 1.02f, p) }
+            font(30f, 700, white); c.drawText(n.kicker, 48f, H - 182, p)
+            font(128f, 900, white); val full = p.measureText(n.big); if (full > 400) p.textSize = 128f * 400 / full
+            c.drawText(n.big, 42f, H - 66, p); val end = 56 + p.measureText(n.big)
+            font(38f, 800, white); c.drawText(n.unit, end, H - 66, p)
+            font(27f, 700, white, 217, Paint.Align.RIGHT); c.drawText(n.dates, W - 48, H - 182, p)
+            return
+        }
         val number = "Nº " + String.format(PT_BR, "%03d", d.number)
         if (d.blank) {
             font(62f, 900, white); c.drawText("Falta o seu", 46f, H - 130, p); c.drawText("percurso", 46f, H - 66, p)
