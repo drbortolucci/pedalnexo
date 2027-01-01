@@ -18,6 +18,10 @@ Triagem de 01/01/2027 do benchmark de 60 itens enviado pelo fundador. A situaç�
 | 45 Quilometragem por bike | nada conhecido |
 | 47 Manutenção preventiva | alerta por tempo |
 
+Feito depois da triagem, em 01/01/2027: 19 evolução por período, 22 meta semanal de distância e 42 vídeo do pedal. Fora do benchmark: música, voz por quilômetro, tela bloqueada e story.
+
+Falta no benchmark e entra na primeira leva: convite com link, registro de falhas e canal de opinião no app, consulta de bike furtada no app.
+
 ## 2. Antes do lançamento (4)
 - 4 Identidade: o SMTP trava cadastro e recuperação de senha. Login social não é necessário agora.
 - 10 GPS em segundo plano: pronto, falta a prova em aparelho na rua.

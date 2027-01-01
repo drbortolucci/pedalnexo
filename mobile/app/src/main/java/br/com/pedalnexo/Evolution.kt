@@ -52,12 +52,13 @@ internal fun EvolutionPage(rides: List<RideSummary>, goal: Int, setGoal: (Int) -
                     periods.forEachIndexed { i, p ->
                         Column(Modifier.weight(1f).fillMaxHeight().clickable { chosen = i }.semantics { selected = i == chosen; contentDescription = "${p.name}, ${oneDecimal(p.meters)} km" }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                             Box(Modifier.fillMaxWidth(.78f).height(if (p.meters > 0) (4 + 164 * p.meters / top).dp else 3.dp).background(if (i == chosen) Cor.faixa else if (p.meters > 0) Cor.mata else Cor.pisoAlto, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)))
-                            Text(p.label, Modifier.padding(top = 8.dp), color = if (i == chosen) Cor.faixa else Cor.giz, maxLines = 1, softWrap = false, style = figure(11.dp).copy(fontWeight = FontWeight.Bold, letterSpacing = 0.em))
+                            // Uma data a cada três: as doze não cabem em letra legível. Tocar na barra mostra a semana dela.
+                            Text(if ((periods.size - 1 - i) % 3 == 0) p.label else "", Modifier.padding(top = 8.dp).wrapContentWidth(unbounded = true), color = if (i == chosen) Cor.faixa else Cor.giz, maxLines = 1, softWrap = false, style = figure(13.dp).copy(fontWeight = FontWeight.Bold, letterSpacing = 0.em))
                         }
                     }
                 }
                 // A linha da meta só existe nas semanas, porque a meta é semanal.
-                if (!months && goal > 0) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (21 + 164 * goal * 1000.0 / top).dp).fillMaxWidth().height(2.dp).background(Cor.tinta.copy(alpha = .6f)))
+                if (!months && goal > 0) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (23 + 164 * goal * 1000.0 / top).dp).fillMaxWidth().height(2.dp).background(Cor.tinta.copy(alpha = .6f)))
             }
             Text("Meta da semana", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Text(if (goal == 0) "Sem meta. Arraste para escolher." else "$goal km por semana", color = if (goal == 0) Cor.giz else Cor.faixa, style = MaterialTheme.typography.titleLarge)
