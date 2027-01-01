@@ -1,6 +1,15 @@
 # Próximas ações
 
-Atualizado em 31/12/2026.
+Atualizado em 01/01/2027.
+
+## Android premium (01/01/2027, branch `claude/premium`, draft)
+- Pedido do fundador: parecer app, não site, e gravar sem rolar a tela.
+- `Shell.kt`: casca, início, explorar, boas-vindas e o botão Pedalar, fixo no centro da barra. Um toque abre a contagem e começa a gravar.
+- `Cockpit.kt`: pedal em tela cheia. Os números têm tamanho tirado da tela, então nunca empurram os botões. Pausar e iniciar ficam no mesmo lugar; finalizar é segurar, ou tocar e confirmar.
+- `Poster.kt`: o cartaz de cada pedal (percurso, altitude, hora). O mesmo desenho serve tela, miniatura e imagem compartilhada.
+- `Progress.kt`: semana, sequência e conquistas, só com fatos das pedaladas gravadas.
+- `assets/mapa.json`: cartografia própria sobre OpenFreeMap, com ciclovias em destaque. `mobile/qa/mapa.py` prova no navegador, porque o emulador desenha os nomes das ruas como manchas vermelhas. **Conferir os nomes em aparelho real.**
+- Falta: teste na rua, som ou voz por quilômetro, apagar pedal feito sem querer, e levar a mesma identidade ao site.
 
 ## Android completo (31/12/2026, branch `claude/android-mapa`, PR #21, draft)
 - Pronto: mapa, pausa e métricas; garagem com várias bikes, foto e cuidados; login e sincronização; revista dentro do app. Paridade em `docs/PARIDADE.md`.
