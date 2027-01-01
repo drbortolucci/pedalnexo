@@ -62,6 +62,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
     var celebrate by rememberSaveable { mutableStateOf(false) }
     var wasActive by rememberSaveable { mutableStateOf(ride.active) }
     LaunchedEffect(ride.active) {
+        android.util.Log.i("PNDBG", "ativo ${ride.active} antes $wasActive pedais ${ride.rides.size} aba $tab cockpit $cockpit")
         if (wasActive && !ride.active) { ride.rides.firstOrNull()?.let { shown = it.id; celebrate = true }; cockpit = false }
         wasActive = ride.active
     }
@@ -80,8 +81,8 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                 screen == "boas-vindas" -> Welcome { welcome = false; welcomed() }
                 screen == "pedal" -> Cockpit(ride, actions, !ride.active) { cockpit = false }
                 screen.startsWith("cartaz:") -> ride.rides.firstOrNull { it.id == screen.removePrefix("cartaz:") }.let { r ->
-                    if (r != null) RidePage(r, ride, actions, celebrate) { if (celebrate) tab = PedalTab.POSTERS.name; shown = null }
-                    else LaunchedEffect(Unit) { shown = null }
+                    if (r != null) RidePage(r, ride, actions, celebrate) { android.util.Log.i("PNDBG", "fechar cartaz", Throwable()); if (celebrate) tab = PedalTab.POSTERS.name; shown = null }
+                    else LaunchedEffect(Unit) { android.util.Log.i("PNDBG", "sem pedal $screen de ${ride.rides.size}"); shown = null }
                 }
                 else -> holder.SaveableStateProvider("casa") {
                     BackHandler(tab != PedalTab.HOME.name) { tab = PedalTab.HOME.name }
@@ -103,7 +104,7 @@ internal fun PedalShell(ride: RideState, actions: RideActions, garage: GarageAct
                         }
                         if (!WindowInsets.isImeVisible) {
                             if (ride.active) LiveBar(ride) { cockpit = true }
-                            BottomBar(if (accountOpen) null else tab, ride.active, { tab = it.name; portalError = false; accountOpen = false; article = null; place = null }) { cockpit = true }
+                            BottomBar(if (accountOpen) null else tab, ride.active, { android.util.Log.i("PNDBG", "aba ${it.name}"); tab = it.name; portalError = false; accountOpen = false; article = null; place = null }) { cockpit = true }
                         }
                     }
                 }

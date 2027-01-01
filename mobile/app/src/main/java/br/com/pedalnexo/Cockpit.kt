@@ -117,8 +117,8 @@ internal fun Cockpit(state: RideState, actions: RideActions, autoStart: Boolean,
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 if (numbers && state.active) Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
                     val big = minOf(w * .25f, h * .11f)
-                    BigFigure("quilômetros", RideMetrics.km(state.meters), big * 1.25f)
-                    BigFigure("tempo", stopwatch(seconds), if (seconds < 3600) big * 1.25f else big)
+                    BigFigure("quilômetros", RideMetrics.km(state.meters), big * 1.1f)
+                    BigFigure("tempo", stopwatch(seconds), if (seconds < 3600) big * 1.1f else big * .9f)
                 } else RideMap(points, fix?.let { LatLng(it.lat, it.lon) }, follow, false,
                     if (fix == null) "Mapa, posição ainda desconhecida" else "Mapa com a sua posição e o percurso",
                     { follow = false }, actions.credits, Modifier.fillMaxSize(), if (state.active) fix?.bearing else null) { online ->
@@ -175,7 +175,7 @@ internal fun stopwatch(seconds: Long): String = if (seconds < 3600) String.forma
 
 /** Número com altura em dp: não muda com o tamanho de letra do aparelho, que aqui já é enorme. */
 @Composable
-internal fun figure(size: Dp): TextStyle = with(LocalDensity.current) { TextStyle(fontFamily = Overpass, fontWeight = FontWeight.Black, fontSize = size.toSp(), lineHeight = (size * .92f).toSp(), letterSpacing = (-.03).em, fontFeatureSettings = TABULAR) }
+internal fun figure(size: Dp): TextStyle = with(LocalDensity.current) { TextStyle(fontFamily = Overpass, fontWeight = FontWeight.Black, fontSize = size.toSp(), lineHeight = (size * .84f).toSp(), letterSpacing = (-.03).em, fontFeatureSettings = TABULAR) }
 
 @Composable
 private fun Figure(label: String, value: String, unit: String, size: Dp, modifier: Modifier) = Column(modifier.semantics(mergeDescendants = true) { }) {
